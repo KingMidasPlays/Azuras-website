@@ -453,10 +453,37 @@ document.getElementById("voiceForm").addEventListener("submit", async event => {
     submitButton.textContent = "Prepare audition";
   }
 });
-document.getElementById('ideaForm').addEventListener('submit',e=>{
- e.preventDefault();const s=document.getElementById('ideaStatus');s.style.display='block';
- s.textContent='Idea form completed locally. Nothing has been sent or stored.';
+
+document.getElementById('ideaForm').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  const s = document.getElementById('ideaStatus');
+  const form = e.currentTarget;
+
+  s.style.display = 'block';
+  s.textContent = 'Submitting your idea...';
+
+  try {
+    const { error } = await azurasSupabase
+      .from('idea_submissions')
+      .insert({
+        screen_name: document.getElementById('ideaName').value.trim(),
+        idea_type: document.getElementById('ideaType').value,
+        idea_title: document.getElementById('ideaTitle').value.trim(),
+        description: document.getElementById('ideaDescription').value.trim()
+      });
+
+    if (error) throw error;
+
+    s.textContent = 'Idea submitted successfully! Your idea is now pending review.';
+    form.reset();
+
+  } catch (error) {
+    console.error('Idea submission error:', error);
+    s.textContent = 'Submission failed. Please try again.';
+  }
 });
+
 
 // Local-only membership manager demonstration. This is not authentication or access security.
 const memberForm=document.getElementById('memberForm');
