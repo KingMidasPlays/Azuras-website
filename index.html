@@ -279,36 +279,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
       <div id="scriptsList">
         <p>Loading scripts...</p>
       </div>
-     <div class="line" id="azurasMessages">
-  <h3>⚔️ Azuras Messages</h3>
-  <p class="muted">Your private production inbox.</p>
-
-  <p id="messageStatus" class="status" role="status"></p>
-
-  <form id="azurasMessageForm">
-    <label for="messageRecipient">Send message to</label>
-    <select id="messageRecipient" required>
-      <option value="">Loading members...</option>
-    </select>
-
-    <label for="messageBody">Your message</label>
-    <textarea
-      id="messageBody"
-      maxlength="1200"
-      required
-      placeholder="Write a project-related message..."
-    ></textarea>
-
-    <button class="btn primary" id="sendMessageButton" type="submit">
-      Send message
-    </button>
-  </form>
-
-  <h3 style="margin-top:24px">Inbox</h3>
-  <div id="messageInbox">
-    <p class="muted">Your messages will appear here.</p>
-  </div>
-</div>
+     
       <button class="btn secondary" type="button" id="logoutButton">Sign out</button>
     </div>
 
@@ -319,7 +290,57 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
   </div>
 </section>
 
+<section id="messages" class="messages-tab hidden">
+  <div class="eyebrow">Private production chat</div>
+  <h2>Azuras Messages</h2>
+  <p class="sub">Your private conversations with the production team.</p>
 
+  <div class="messages-layout">
+
+    <aside class="messages-sidebar">
+      <h3>Conversations</h3>
+      <div id="conversationList">
+        <p class="muted">Loading conversations...</p>
+      </div>
+      <button class="btn secondary" id="refreshMessagesButton" type="button">
+        Refresh
+      </button>
+    </aside>
+
+    <div class="chat-panel">
+      <div class="chat-header">
+        <strong id="currentConversationName">Select a conversation</strong>
+        <p class="muted">Azuras private messaging</p>
+      </div>
+
+      <div id="chatMessages" aria-live="polite">
+        <p class="muted">Choose someone to start chatting.</p>
+      </div>
+
+      <form id="azurasMessageForm" class="chat-compose">
+        <textarea
+          id="messageBody"
+          maxlength="1200"
+          placeholder="Write a message..."
+          required
+          disabled
+        ></textarea>
+
+        <button
+          class="btn primary"
+          id="sendMessageButton"
+          type="submit"
+          disabled
+        >
+          Send
+        </button>
+      </form>
+    </div>
+
+  </div>
+
+  <p id="messageStatus" class="status" role="status"></p>
+</section>
 </main>
 <footer>ELEMENTAL KNIGHTS OF AZURAS OFFICIAL<br><small>Website prototype. Audio previews work locally. Audition and idea forms do not send submissions. Supabase username sign-in is a connection scaffold; private scripts, member administration, and messaging are not enabled yet.</small></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -566,17 +587,25 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
   showLoginStatus("You have signed out.");
 });
 // =====================================
-// AZURAS PRIVATE MESSAGING
+// =====================================
+// AZURAS MESSAGING APP
 // =====================================
 
 let azurasCurrentUser = null;
+let azurasContacts = [];
+let azurasMessages = [];
+let selectedConversationId = null;
 
+const messagesPage = document.getElementById("messages");
+const conversationList = document.getElementById("conversationList");
+const chatMessages = document.getElementById("chatMessages");
+const chatHeader = document.getElementById("currentConversationName");
 const messageForm = document.getElementById("azurasMessageForm");
-const messageRecipient = document.getElementById("messageRecipient");
 const messageBody = document.getElementById("messageBody");
-const messageInbox = document.getElementById("messageInbox");
 const messageStatus = document.getElementById("messageStatus");
 const sendMessageButton = document.getElementById("sendMessageButton");
+const refreshMessagesButton =
+  document.getElementById("refreshMessagesButton");
 
 function showMessageStatus(message, isError = false) {
   messageStatus.style.display = "block";
@@ -584,134 +613,213 @@ function showMessageStatus(message, isError = false) {
   messageStatus.style.color = isError ? "#ff8585" : "var(--gold)";
 }
 
-async function loadMessageRecipients() {
-  messageRecipient.replaceChildren();
+function getConversationMessages(partnerId) {
+  if (!azurasCurrentUser) return [];
 
-  const placeholder = document.createElement("option");
-  placeholder.value = "";
-  placeholder.textContent = "Choose a member";
-  messageRecipient.appendChild(placeholder);
-
-  const { data, error } = await azurasSupabase.rpc(
-    "azuras_message_recipients"
-  );
-
-  if (error) {
-    showMessageStatus("Couldn't load members: " + error.message, true);
-    return;
-  }
-
-  data.forEach(member => {
-    const option = document.createElement("option");
-    option.value = member.user_id;
-    option.textContent =
-      member.username + (member.is_admin ? " (Admin)" : "");
-    messageRecipient.appendChild(option);
-  });
+  return azurasMessages
+    .filter(message =>
+      (
+        message.sender_id === azurasCurrentUser.id &&
+        message.recipient_id === partnerId
+      ) ||
+      (
+        message.sender_id === partnerId &&
+        message.recipient_id === azurasCurrentUser.id
+      )
+    )
+    .sort((a, b) =>
+      new Date(a.sent_at) - new Date(b.sent_at)
+    );
 }
 
-async function loadAzurasInbox() {
-  messageInbox.replaceChildren();
+// Load members and messages from Supabase.
+async function loadAzurasMessagingData() {
+  const [contactsResult, messagesResult] = await Promise.all([
+    azurasSupabase.rpc("azuras_message_recipients"),
+    azurasSupabase.rpc("azuras_message_inbox")
+  ]);
 
-  const loading = document.createElement("p");
-  loading.textContent = "Loading messages...";
-  messageInbox.appendChild(loading);
-
-  const { data, error } = await azurasSupabase.rpc(
-    "azuras_message_inbox"
-  );
-
-  if (error) {
-    messageInbox.textContent = "Inbox error: " + error.message;
+  if (contactsResult.error) {
+    showMessageStatus(
+      "Couldn't load conversations: " + contactsResult.error.message,
+      true
+    );
     return;
   }
 
-  messageInbox.replaceChildren();
-
-  if (!data || data.length === 0) {
-    messageInbox.textContent = "Your inbox is empty.";
+  if (messagesResult.error) {
+    showMessageStatus(
+      "Couldn't load inbox: " + messagesResult.error.message,
+      true
+    );
     return;
   }
 
-  data.forEach(message => {
-    const incoming = message.recipient_id === azurasCurrentUser.id;
+  azurasContacts = contactsResult.data || [];
+  azurasMessages = messagesResult.data || [];
 
-    const item = document.createElement("div");
-    item.className = "line";
+  renderConversationList();
+  renderChatMessages();
+}
 
-    const heading = document.createElement("strong");
-    heading.textContent = incoming
-      ? "From: " + message.sender_username
-      : "To: " + message.recipient_username;
+// Draw the conversation sidebar.
+function renderConversationList() {
+  conversationList.replaceChildren();
 
-    const date = document.createElement("small");
-    date.textContent = new Date(message.sent_at).toLocaleString();
+  if (azurasContacts.length === 0) {
+    conversationList.textContent = "No available conversations.";
+    return;
+  }
 
-    const body = document.createElement("p");
-    body.textContent = message.message_body;
-    body.style.whiteSpace = "pre-wrap";
+  azurasContacts.forEach(contact => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "conversation-button";
 
-    item.append(heading, date, body);
-
-    if (incoming && !message.read_at) {
-      const readButton = document.createElement("button");
-      readButton.className = "btn secondary";
-      readButton.type = "button";
-      readButton.textContent = "Mark as read";
-
-      readButton.addEventListener("click", async () => {
-        const { error } = await azurasSupabase
-          .from("messages")
-          .update({ read_at: new Date().toISOString() })
-          .eq("id", message.message_id)
-          .eq("recipient_id", azurasCurrentUser.id)
-          .is("read_at", null);
-
-        if (error) {
-          showMessageStatus("Couldn't mark message as read: " + error.message, true);
-          return;
-        }
-
-        await loadAzurasInbox();
-      });
-
-      item.appendChild(readButton);
+    if (contact.user_id === selectedConversationId) {
+      button.classList.add("active");
     }
 
-    messageInbox.appendChild(item);
+    const thread = getConversationMessages(contact.user_id);
+    const latest = thread.length
+      ? thread[thread.length - 1]
+      : null;
+
+    const name = document.createElement("strong");
+    name.textContent =
+      contact.username + (contact.is_admin ? " · Admin" : "");
+
+    const preview = document.createElement("small");
+    preview.style.display = "block";
+    preview.style.color = "var(--muted)";
+
+    preview.textContent = latest
+      ? (
+          latest.sender_id === azurasCurrentUser.id
+            ? "You: "
+            : ""
+        ) + latest.message_body.slice(0, 45)
+      : "Start a conversation";
+
+    button.append(name, preview);
+
+    button.addEventListener("click", async () => {
+      await openAzurasConversation(contact);
+    });
+
+    conversationList.appendChild(button);
   });
 }
 
-async function initializeAzurasMessaging() {
-  if (!azurasSupabase) return;
+// Draw the selected conversation.
+function renderChatMessages() {
+  chatMessages.replaceChildren();
 
-  const { data, error } = await azurasSupabase.auth.getUser();
-
-  if (error || !data.user) {
-    showMessageStatus("Please sign in to use messaging.", true);
+  if (!selectedConversationId) {
+    chatHeader.textContent = "Select a conversation";
+    chatMessages.textContent = "Choose someone to start chatting.";
+    messageBody.disabled = true;
+    sendMessageButton.disabled = true;
     return;
   }
 
-  azurasCurrentUser = data.user;
+  const contact = azurasContacts.find(
+    person => person.user_id === selectedConversationId
+  );
 
-  await loadMessageRecipients();
-  await loadAzurasInbox();
+  if (!contact) {
+    chatHeader.textContent = "Conversation unavailable";
+    chatMessages.textContent = "Choose another conversation.";
+    return;
+  }
+
+  chatHeader.textContent = contact.username;
+
+  const thread = getConversationMessages(contact.user_id);
+
+  if (thread.length === 0) {
+    chatMessages.textContent = "No messages yet. Say hello!";
+  }
+
+  thread.forEach(message => {
+    const bubble = document.createElement("div");
+
+    const isMine = message.sender_id === azurasCurrentUser.id;
+
+    bubble.className =
+      "chat-bubble " + (isMine ? "mine" : "theirs");
+
+    const content = document.createElement("div");
+    content.textContent = message.message_body;
+    content.style.whiteSpace = "pre-wrap";
+
+    const time = document.createElement("small");
+    time.className = "chat-meta";
+    time.textContent = new Date(
+      message.sent_at
+    ).toLocaleString();
+
+    bubble.append(content, time);
+    chatMessages.appendChild(bubble);
+  });
+
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+
+  messageBody.disabled = false;
+  sendMessageButton.disabled = false;
+}
+
+// Open a conversation and mark incoming messages as read.
+async function openAzurasConversation(contact) {
+  selectedConversationId = contact.user_id;
+
+  renderConversationList();
+  renderChatMessages();
+
+  const unreadMessages = getConversationMessages(
+    contact.user_id
+  ).filter(message =>
+    message.recipient_id === azurasCurrentUser.id &&
+    !message.read_at
+  );
+
+  for (const message of unreadMessages) {
+    const { error } = await azurasSupabase
+      .from("messages")
+      .update({
+        read_at: new Date().toISOString()
+      })
+      .eq("id", message.message_id)
+      .eq("recipient_id", azurasCurrentUser.id)
+      .is("read_at", null);
+
+    if (error) {
+      showMessageStatus(
+        "Couldn't update read status: " + error.message,
+        true
+      );
+      return;
+    }
+  }
+
+  if (unreadMessages.length > 0) {
+    await loadAzurasMessagingData();
+  }
 }
 
 // Send a message.
 messageForm.addEventListener("submit", async event => {
   event.preventDefault();
 
-  if (!azurasCurrentUser) {
-    showMessageStatus("Please sign in first.", true);
+  if (!azurasCurrentUser || !selectedConversationId) {
+    showMessageStatus("Choose a conversation first.", true);
     return;
   }
 
-  const recipientId = messageRecipient.value;
   const body = messageBody.value.trim();
 
-  if (!recipientId || !body) {
-    showMessageStatus("Choose a recipient and write a message.", true);
+  if (!body) {
+    showMessageStatus("Write a message first.", true);
     return;
   }
 
@@ -723,41 +831,132 @@ messageForm.addEventListener("submit", async event => {
       .from("messages")
       .insert({
         sender_id: azurasCurrentUser.id,
-        recipient_id: recipientId,
+        recipient_id: selectedConversationId,
         body: body
       });
 
     if (error) throw error;
 
     messageBody.value = "";
-    showMessageStatus("Message sent successfully!");
+    showMessageStatus("Message sent!");
 
-    await loadAzurasInbox();
+    await loadAzurasMessagingData();
 
   } catch (error) {
-    showMessageStatus("Couldn't send message: " + error.message, true);
+    showMessageStatus(
+      "Couldn't send message: " + error.message,
+      true
+    );
   } finally {
     sendMessageButton.disabled = false;
-    sendMessageButton.textContent = "Send message";
+    sendMessageButton.textContent = "Send";
   }
 });
 
-// Add a refresh button to the inbox.
-const refreshInboxButton = document.createElement("button");
-refreshInboxButton.type = "button";
-refreshInboxButton.className = "btn secondary";
-refreshInboxButton.textContent = "Refresh inbox";
-refreshInboxButton.addEventListener("click", loadAzurasInbox);
+// Refresh conversations.
+refreshMessagesButton.addEventListener("click", async () => {
+  await loadAzurasMessagingData();
+  showMessageStatus("Inbox refreshed.");
+});
 
-messageInbox.before(refreshInboxButton);
+// Initialize messaging after approved sign-in.
+async function initializeAzurasMessaging() {
+  if (!azurasSupabase) return;
 
-// Connect messaging whenever the approved member signs in.
+  const { data, error } = await azurasSupabase.auth.getUser();
+
+  if (error || !data.user) {
+    azurasCurrentUser = null;
+    showMessageStatus("Please sign in to use messaging.", true);
+    return;
+  }
+
+  azurasCurrentUser = data.user;
+  await loadAzurasMessagingData();
+}
+
+// Switch between the main website and Messages tab.
+function showMainWebsite() {
+  document.querySelectorAll("main > section").forEach(section => {
+    if (section.id === "messages") {
+      section.classList.add("hidden");
+    } else {
+      section.classList.remove("hidden");
+    }
+  });
+}
+
+function showMessagesWebsite() {
+  document.querySelectorAll("main > section").forEach(section => {
+    if (section.id === "messages") {
+      section.classList.remove("hidden");
+    } else {
+      section.classList.add("hidden");
+    }
+  });
+
+  messagesPage.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+document.querySelectorAll('header nav a[href^="#"]').forEach(link => {
+  link.addEventListener("click", event => {
+    const targetId = link.getAttribute("href").slice(1);
+
+    if (targetId === "messages") {
+      event.preventDefault();
+
+      if (!azurasCurrentUser) {
+        showMainWebsite();
+
+        const loginSection =
+          document.getElementById("member-login");
+
+        loginSection.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+
+        showLoginStatus("Please sign in to access Messages.");
+        return;
+      }
+
+      showMessagesWebsite();
+      return;
+    }
+
+    const target = document.getElementById(targetId);
+
+    if (target) {
+      event.preventDefault();
+      showMainWebsite();
+
+      target.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    }
+  });
+});
+
+// Connect the messaging app to the existing sign-in function.
 const originalSetSignedInView = setSignedInView;
 
 setSignedInView = function(username) {
   originalSetSignedInView(username);
   initializeAzurasMessaging();
 };
+
+// Clear messaging access when signing out.
+document.getElementById("logoutButton").addEventListener("click", () => {
+  azurasCurrentUser = null;
+  selectedConversationId = null;
+  azurasContacts = [];
+  azurasMessages = [];
+  showMainWebsite();
+});
 initializeAzurasAuth();
 
 </script>
