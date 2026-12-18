@@ -357,10 +357,101 @@ function previewAudio(inputId, boxId, playerId){
 }
 previewAudio('voiceFile','voicePreview','voicePlayer');
 
-document.getElementById('voiceForm').addEventListener('submit',e=>{
- e.preventDefault();const file=document.getElementById('voiceFile').files[0];
- const s=document.getElementById('voiceStatus');s.style.display='block';
- s.textContent=file?'Your audition is ready to review locally. It has NOT been sent or uploaded.':'Add an audio recording first. Nothing has been sent.';
+document.getElementById("voiceForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const status = document.getElementById("voiceStatus");
+  const form = document.getElementById("voiceForm");
+  const submitButton = form.querySelector('button[type="submit"]');
+
+  const screenName = document.getElementById("performer").value.trim();
+  const characterName = document.getElementById("character").value.trim();
+  const auditionLine = document.getElementById("voiceLine").value.trim();
+  const file = document.getElementById("voiceFile").files[0];
+
+  function auditionStatus(message, isError = false) {
+    status.style.display = "block";
+    status.style.color = isError ? "#ff8585" : "var(--gold)";
+    status.textContent = message;
+  }
+
+  if (!azurasSupabase) {
+    auditionStatus("The website connection is not ready. Refresh and try again.", true);
+    return;
+  }
+
+  if (!screenName || !characterName || !file) {
+    auditionStatus("Please enter your screen name, role, and recording.", true);
+    return;
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    auditionStatus("Your recording must be 10 MB or smaller.", true);
+    return;
+  }
+
+  const extension = file.name.split(".").pop().toLowerCase();
+
+  const audioTypes = {
+    mp3: "audio/mpeg",
+    wav: "audio/wav",
+    ogg: "audio/ogg",
+    webm: "audio/webm",
+    m4a: "audio/mp4"
+  };
+
+  const contentType = audioTypes[extension];
+
+  if (!contentType) {
+    auditionStatus("Use an MP3, WAV, OGG, WEBM, or M4A recording.", true);
+    return;
+  }
+
+  submitButton.disabled = true;
+  submitButton.textContent = "Uploading audition...";
+  auditionStatus("Uploading your recording...");
+
+  try {
+    const submissionId = crypto.randomUUID().toLowerCase();
+
+    const storagePath =
+      `auditions/${submissionId}/recording.${extension}`;
+
+    const { error: uploadError } = await azurasSupabase.storage
+      .from("azuras-auditions")
+      .upload(storagePath, file, {
+        contentType: contentType,
+        upsert: false
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { error: databaseError } = await azurasSupabase
+      .from("audition_submissions")
+      .insert({
+        screen_name: screenName,
+        character_name: characterName,
+        audition_line: auditionLine,
+        storage_path: storagePath
+      });
+
+    if (databaseError) throw databaseError;
+
+    auditionStatus("SUCCESS! Your audition has been submitted for review.");
+
+    form.reset();
+
+    document.getElementById("voicePreview").style.display = "none";
+    document.getElementById("voicePlayer").removeAttribute("src");
+
+  } catch (error) {
+    console.error("AZURAS AUDITION ERROR:", error);
+    auditionStatus("Submission failed: " + error.message, true);
+
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = "Prepare audition";
+  }
 });
 document.getElementById('ideaForm').addEventListener('submit',e=>{
  e.preventDefault();const s=document.getElementById('ideaStatus');s.style.display='block';
