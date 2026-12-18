@@ -27,11 +27,17 @@ input[type=file]{padding:10px}audio{width:100%;margin-top:10px} .preview{margin-
 .notice{font-size:.88rem;color:#ddd2f4;background:#211d31;border-left:3px solid var(--violet);padding:12px 14px;border-radius:7px;margin:15px 0}
 small,.muted{color:var(--muted)}.status{color:var(--gold);display:none}
 footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);color:var(--muted)}
+
+.auth-panel{max-width:620px;margin:18px auto 0}
+.auth-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.auth-row .btn{flex:1}
+.account-status{padding:12px;border-radius:9px;background:#10101a;border:1px solid var(--line);margin-top:12px;color:var(--muted)}
+.hidden{display:none!important}
 @media(max-width:760px){.grid,.reading{grid-template-columns:1fr}nav{align-items:flex-start;flex-direction:column}nav .links{gap:12px}.hero{min-height:430px}}
 </style>
 </head>
 <body>
-<header><nav><div class="logo">ELEMENTAL KNIGHTS OF AZURAS</div><div class="links"><a href="#read">Read</a><a href="#scripts">Voice lines</a><a href="#audition">Audition</a><a href="#sounds">Sounds</a><a href="#ideas">Ideas</a><a href="#staff">Staff portal</a></div></nav></header>
+<header><nav><div class="logo">ELEMENTAL KNIGHTS OF AZURAS</div><div class="links"><a href="#read">Read</a><a href="#scripts">Voice lines</a><a href="#audition">Audition</a><a href="#sounds">Sounds</a><a href="#ideas">Ideas</a><a href="#staff">Staff portal</a><a href="#member-login">Member login</a></div></nav></header>
 <main>
 <section class="hero" style="border:0">
 <div class="eyebrow">The world of Elemental Knights of Azuras</div>
@@ -136,8 +142,32 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 <p class="notice">For the real version, the owner will invite or approve accounts, and scripts will be stored privately on a server. GitHub Pages alone cannot enforce membership permissions.</p>
 </section>
 
+
+<section id="member-login">
+ <div class="eyebrow">Cast & production team</div>
+ <h2>Member sign in</h2>
+ <p class="sub">Approved members can sign in with the username and password issued for their account.</p>
+ <div class="panel auth-panel">
+  <form id="loginForm">
+   <label for="loginUsername">Username</label>
+   <input id="loginUsername" autocomplete="username" maxlength="30" required placeholder="Your member username">
+   <label for="loginPassword">Password</label>
+   <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Your password">
+   <button class="btn primary" type="submit" id="loginButton">Sign in</button>
+   <p class="status" id="loginStatus" role="status" aria-live="polite"></p>
+  </form>
+  <div id="signedInPanel" class="account-status hidden">
+   <strong id="signedInName"></strong>
+   <p>You are signed in. Private scripts and messaging are not enabled on this page yet.</p>
+   <button class="btn secondary" type="button" id="logoutButton">Sign out</button>
+  </div>
+  <p class="notice">Only use the official site. Never share your password with another member or send it in a message. If you need account help, ask the project owner through a parent/guardian-managed contact method.</p>
+ </div>
+</section>
+
 </main>
-<footer>ELEMENTAL KNIGHTS OF AZURAS OFFICIAL<br><small>Website prototype. Audio previews work in your browser; submissions are not uploaded or sent to anyone yet. Membership manager is a local demo; secure sign-in and private script storage are not connected yet.</small></footer>
+<footer>ELEMENTAL KNIGHTS OF AZURAS OFFICIAL<br><small>Website prototype. Audio previews work locally. Audition and idea forms do not send submissions. Supabase username sign-in is a connection scaffold; private scripts, member administration, and messaging are not enabled yet.</small></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 function previewAudio(inputId, boxId, playerId){
  const input=document.getElementById(inputId), box=document.getElementById(boxId), player=document.getElementById(playerId);
@@ -202,6 +232,118 @@ document.getElementById('soundForm').addEventListener('submit',e=>{
  const audio=document.createElement('audio');audio.controls=true;audio.src=url;
  item.append(title,category,audio);document.getElementById('soundList').prepend(item);
 });
+
+// Supabase member sign-in integration.
+// Replace BOTH placeholders below with your own Supabase Project URL and publishable key.
+// Never put a service-role/secret key in this file.
+const SUPABASE_URL = "PASTE_YOUR_SUPABASE_PROJECT_URL_HERE";
+const SUPABASE_PUBLISHABLE_KEY = "PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE";
+
+const loginForm = document.getElementById("loginForm");
+const loginStatus = document.getElementById("loginStatus");
+const loginButton = document.getElementById("loginButton");
+const signedInPanel = document.getElementById("signedInPanel");
+const signedInName = document.getElementById("signedInName");
+
+let azurasSupabase = null;
+
+function showLoginStatus(message) {
+  loginStatus.style.display = "block";
+  loginStatus.textContent = message;
+}
+
+function setSignedInView(username) {
+  loginForm.classList.add("hidden");
+  signedInPanel.classList.remove("hidden");
+  signedInName.textContent = "Signed in as " + username;
+}
+
+async function initializeAzurasAuth() {
+  if (SUPABASE_URL.includes("PASTE_") || SUPABASE_PUBLISHABLE_KEY.includes("PASTE_")) {
+    showLoginStatus("The website connection still needs your Supabase Project URL and publishable key.");
+    return;
+  }
+  if (!window.supabase || !window.supabase.createClient) {
+    showLoginStatus("The sign-in library did not load. Refresh the page and try again.");
+    return;
+  }
+  azurasSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  const { data: { session } } = await azurasSupabase.auth.getSession();
+  if (session) {
+    const { data: profile } = await azurasSupabase
+      .from("members")
+      .select("username,is_approved")
+      .eq("id", session.user.id)
+      .maybeSingle();
+    if (profile && profile.is_approved) setSignedInView(profile.username);
+  }
+}
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!azurasSupabase) {
+    showLoginStatus("The Supabase connection is not configured yet.");
+    return;
+  }
+
+  const username = document.getElementById("loginUsername").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  loginButton.disabled = true;
+  loginButton.textContent = "Signing in…";
+  showLoginStatus("Checking your account…");
+
+  try {
+    const { data, error } = await azurasSupabase.functions.invoke("username-login", {
+      body: { username, password }
+    });
+
+    if (error || !data || !data.access_token || !data.refresh_token) {
+      showLoginStatus((data && data.error) || "Sign-in failed. Check your username and password.");
+      return;
+    }
+
+    const { error: sessionError } = await azurasSupabase.auth.setSession({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token
+    });
+
+    if (sessionError) {
+      showLoginStatus("Your sign-in could not be completed. Please try again.");
+      return;
+    }
+
+    const { data: profile, error: profileError } = await azurasSupabase
+      .from("members")
+      .select("username,is_approved")
+      .eq("id", data.user.id)
+      .maybeSingle();
+
+    if (profileError || !profile || !profile.is_approved) {
+      await azurasSupabase.auth.signOut();
+      showLoginStatus("This account is not approved for member access.");
+      return;
+    }
+
+    showLoginStatus("Signed in successfully.");
+    setSignedInView(profile.username);
+  } catch (error) {
+    showLoginStatus("Couldn't reach the sign-in service. Please try again later.");
+  } finally {
+    loginButton.disabled = false;
+    loginButton.textContent = "Sign in";
+  }
+});
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  if (azurasSupabase) await azurasSupabase.auth.signOut();
+  signedInPanel.classList.add("hidden");
+  loginForm.classList.remove("hidden");
+  document.getElementById("loginPassword").value = "";
+  showLoginStatus("You have signed out.");
+});
+
+initializeAzurasAuth();
+
 </script>
 </body>
 </html>
