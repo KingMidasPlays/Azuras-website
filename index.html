@@ -310,7 +310,7 @@ async function loadPrivateScripts() {
       button.addEventListener("click", async () => {
         try {
           const { data, error } = await azurasSupabase.storage
-            .from("private-scripts")
+            .from("Private-scripts")
             .download(script.storage_path);
 
           if (error) throw error;
