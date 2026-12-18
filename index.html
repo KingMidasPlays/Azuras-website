@@ -275,6 +275,7 @@ function setSignedInView(username) {
 
 
 
+
 async function loadPrivateScripts() {
   const scriptsList = document.getElementById("scriptsList");
   scriptsList.textContent = "Loading scripts...";
@@ -339,8 +340,6 @@ async function loadPrivateScripts() {
     scriptsList.textContent = "Library error: " + error.message;
   }
 }
-
-
 
 async function initializeAzurasAuth() {
   if (SUPABASE_URL.includes("PASTE_") || SUPABASE_PUBLISHABLE_KEY.includes("PASTE_")) {
