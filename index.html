@@ -201,6 +201,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 <label for="soundType">Sound category</label><select id="soundType"><option>Creature / dragon</option><option>Magic / elemental power</option><option>Weapon / combat effect</option><option>Environment / ambience</option><option>Music idea</option><option>Other</option></select>
 <label for="soundFile">Choose an audio file</label><input id="soundFile" type="file" accept="audio/*">
 <button class="btn primary" type="submit">Add sound preview</button>
+<p class="status" id="soundStatus" role="status"></p>
 </form>
 <div id="soundList" class="line-list" style="margin-top:16px"></div>
 </div>
@@ -516,16 +517,81 @@ memberForm.addEventListener('submit',event=>{
 });
 renderDemoMembers();
 
-document.getElementById('soundForm').addEventListener('submit',e=>{
- e.preventDefault();const file=document.getElementById('soundFile').files[0];
- if(!file){alert('Choose an audio file first.');return;}
- const url=URL.createObjectURL(file), name=document.getElementById('soundName').value, type=document.getElementById('soundType').value;
- const item=document.createElement('div');item.className='line';
- const title=document.createElement('strong');title.textContent=name;
- const category=document.createElement('p');category.textContent=type+' · '+file.name;
- const audio=document.createElement('audio');audio.controls=true;audio.src=url;
- item.append(title,category,audio);document.getElementById('soundList').prepend(item);
+
+document.getElementById('soundForm').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  const form = e.currentTarget;
+  const file = document.getElementById('soundFile').files[0];
+  const status = document.getElementById('soundStatus');
+
+  if (!file) {
+    alert('Choose an audio file first.');
+    return;
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    alert('Audio files must be 10 MB or smaller.');
+    return;
+  }
+
+  const name = document.getElementById('soundName').value.trim();
+  const type = document.getElementById('soundType').value;
+
+  const extension = file.name.split('.').pop().toLowerCase();
+  const mimeTypes = {
+    mp3: 'audio/mpeg',
+    wav: 'audio/wav',
+    ogg: 'audio/ogg',
+    webm: 'audio/webm',
+    m4a: 'audio/mp4'
+  };
+
+  if (!mimeTypes[extension]) {
+    alert('Please use an MP3, WAV, OGG, WEBM, or M4A file.');
+    return;
+  }
+
+  status.style.display = 'block';
+  status.textContent = 'Uploading your sound...';
+
+  try {
+    const submissionId = crypto.randomUUID();
+    const storagePath = `sounds/${submissionId}/recording.${extension}`;
+
+    const { error: uploadError } = await azurasSupabase.storage
+      .from('azuras-sounds')
+      .upload(storagePath, file, {
+        contentType: mimeTypes[extension],
+        upsert: false
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { error: insertError } = await azurasSupabase
+      .from('sound_submissions')
+      .insert({
+        sound_name: name,
+        sound_type: type,
+        storage_path: storagePath
+      });
+
+    if (insertError) {
+      await azurasSupabase.storage
+        .from('azuras-sounds')
+        .remove([storagePath]);
+      throw insertError;
+    }
+
+    status.textContent = 'Sound submitted successfully! It is now pending review.';
+    form.reset();
+
+  } catch (error) {
+    console.error('Sound submission error:', error);
+    status.textContent = 'Sound submission failed. Please try again.';
+  }
 });
+
 
 // Supabase member sign-in integration.
 // Replace BOTH placeholders below with your own Supabase Project URL and publishable key.
