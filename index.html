@@ -838,24 +838,135 @@ loginForm.addEventListener("submit", async (event) => {
   }
 });
 
-const createAccountForm = document.getElementById("createAccountForm");
 
-createAccountForm.addEventListener("submit", async (event) => {
+// AZURAS EMAIL VERIFICATION
+
+const requestVerificationForm =
+  document.getElementById("requestVerificationForm");
+
+const verifyEmailForm =
+  document.getElementById("verifyEmailForm");
+
+const createAccountForm =
+  document.getElementById("createAccountForm");
+
+// STEP 1: Request a verification code
+requestVerificationForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-
-  if (!azurasSupabase) {
-    document.getElementById("createAccountStatus").textContent =
-      "The Supabase connection is not ready. Please refresh the page.";
-    return;
-  }
 
   const email = document.getElementById("signupEmail").value.trim();
   const username = document.getElementById("signupUsername").value.trim();
-  const password = document.getElementById("signupPassword").value;
   const claimCode = document.getElementById("signupClaimCode").value.trim();
+
+  const status = document.getElementById("verificationRequestStatus");
+  const button = document.getElementById("requestVerificationButton");
+
+  if (!azurasSupabase) {
+    status.textContent = "Supabase is not connected. Please refresh.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Requesting verification code...";
+
+  try {
+    const { data, error } = await azurasSupabase.functions.invoke(
+      "azuras-membership",
+      {
+        body: {
+          action: "request_verification",
+          email,
+          username,
+          claimCode
+        }
+      }
+    );
+
+    if (error || !data?.success) {
+      status.textContent =
+        data?.error || error?.message || "Could not request a code.";
+      return;
+    }
+
+    status.textContent =
+      "Request sent! Check with the Azuras project owner for your code.";
+
+  } catch (error) {
+    console.error("VERIFICATION REQUEST ERROR:", error);
+    status.textContent = "Could not reach the verification service.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+// STEP 2: Verify the email
+verifyEmailForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const email = document.getElementById("signupEmail").value.trim();
+  const username = document.getElementById("signupUsername").value.trim();
+  const claimCode = document.getElementById("signupClaimCode").value.trim();
+  const verificationCode =
+    document.getElementById("signupVerificationCode").value.trim();
+
+  const status = document.getElementById("verifyEmailStatus");
+  const button = document.getElementById("verifyEmailButton");
+
+  if (!azurasSupabase) {
+    status.textContent = "Supabase is not connected. Please refresh.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Checking your verification code...";
+
+  try {
+    const { data, error } = await azurasSupabase.functions.invoke(
+      "azuras-membership",
+      {
+        body: {
+          action: "verify_email",
+          email,
+          username,
+          claimCode,
+          verificationCode
+        }
+      }
+    );
+
+    if (error || !data?.success) {
+      status.textContent =
+        data?.error || error?.message || "Verification failed.";
+      return;
+    }
+
+    status.textContent =
+      "Email verified! You can now create your Azuras account.";
+
+  } catch (error) {
+    console.error("EMAIL VERIFICATION ERROR:", error);
+    status.textContent = "Could not reach the verification service.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+// STEP 3: Create the account
+createAccountForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const email = document.getElementById("signupEmail").value.trim();
+  const username = document.getElementById("signupUsername").value.trim();
+  const claimCode = document.getElementById("signupClaimCode").value.trim();
+  const password = document.getElementById("signupPassword").value;
 
   const status = document.getElementById("createAccountStatus");
   const button = document.getElementById("createAccountButton");
+
+  if (!azurasSupabase) {
+    status.textContent = "Supabase is not connected. Please refresh.";
+    return;
+  }
 
   button.disabled = true;
   status.textContent = "Creating your Azuras account...";
@@ -873,6 +984,28 @@ createAccountForm.addEventListener("submit", async (event) => {
         }
       }
     );
+
+    if (error || !data?.success) {
+      status.textContent =
+        data?.error || error?.message || "Account creation failed.";
+      return;
+    }
+
+    status.textContent =
+      "Account created! You can now sign in with your username and Azuras password.";
+
+    document.getElementById("loginUsername").value = username;
+    document.getElementById("signupPassword").value = "";
+    document.getElementById("signupClaimCode").value = "";
+    document.getElementById("signupVerificationCode").value = "";
+
+  } catch (error) {
+    console.error("ACCOUNT CREATION ERROR:", error);
+    status.textContent = "Something went wrong. Please try again.";
+  } finally {
+    button.disabled = false;
+  }
+});
 
     if (error || !data?.success) {
       status.textContent =
