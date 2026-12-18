@@ -282,10 +282,38 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
       </div>
      
       <button class="btn secondary" type="button" id="logoutButton">Sign out</button>
+   
     </div>
+
+    <hr style="margin:24px 0;border-color:var(--line)">
+
+    <h3>Create your Azuras account</h3>
+    <p class="sub">Only approved applicants with a claim code can create an account.</p>
+
+    <form id="createAccountForm">
+      <label for="signupEmail">Your email address</label>
+      <input id="signupEmail" type="email" autocomplete="email" required placeholder="Your email">
+
+      <label for="signupUsername">Choose your Azuras username</label>
+      <input id="signupUsername" maxlength="30" required placeholder="Choose a username">
+
+      <label for="signupPassword">Create your Azuras password</label>
+      <input id="signupPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters">
+
+      <label for="signupClaimCode">Your one-time claim code</label>
+      <input id="signupClaimCode" required placeholder="Enter the code you received">
+
+      <button class="btn primary" type="submit" id="createAccountButton">Create account</button>
+      <p class="status" id="createAccountStatus" role="status" aria-live="polite"></p>
+    </form>
 
     <p class="notice">
       Only use the official site. Never share your password.
+      Ask the project owner for account help through a parent/guardian-managed contact method.
+    </p>
+  </div>
+</section>
+
       Ask the project owner for account help through a parent/guardian-managed contact method.
     </p>
   </div>
