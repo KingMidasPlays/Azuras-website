@@ -454,7 +454,199 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
   document.getElementById("loginPassword").value = "";
   showLoginStatus("You have signed out.");
 });
+// =====================================
+// AZURAS PRIVATE MESSAGING
+// =====================================
 
+let azurasCurrentUser = null;
+
+const messageForm = document.getElementById("azurasMessageForm");
+const messageRecipient = document.getElementById("messageRecipient");
+const messageBody = document.getElementById("messageBody");
+const messageInbox = document.getElementById("messageInbox");
+const messageStatus = document.getElementById("messageStatus");
+const sendMessageButton = document.getElementById("sendMessageButton");
+
+function showMessageStatus(message, isError = false) {
+  messageStatus.style.display = "block";
+  messageStatus.textContent = message;
+  messageStatus.style.color = isError ? "#ff8585" : "var(--gold)";
+}
+
+async function loadMessageRecipients() {
+  messageRecipient.replaceChildren();
+
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Choose a member";
+  messageRecipient.appendChild(placeholder);
+
+  const { data, error } = await azurasSupabase.rpc(
+    "azuras_message_recipients"
+  );
+
+  if (error) {
+    showMessageStatus("Couldn't load members: " + error.message, true);
+    return;
+  }
+
+  data.forEach(member => {
+    const option = document.createElement("option");
+    option.value = member.user_id;
+    option.textContent =
+      member.username + (member.is_admin ? " (Admin)" : "");
+    messageRecipient.appendChild(option);
+  });
+}
+
+async function loadAzurasInbox() {
+  messageInbox.replaceChildren();
+
+  const loading = document.createElement("p");
+  loading.textContent = "Loading messages...";
+  messageInbox.appendChild(loading);
+
+  const { data, error } = await azurasSupabase.rpc(
+    "azuras_message_inbox"
+  );
+
+  if (error) {
+    messageInbox.textContent = "Inbox error: " + error.message;
+    return;
+  }
+
+  messageInbox.replaceChildren();
+
+  if (!data || data.length === 0) {
+    messageInbox.textContent = "Your inbox is empty.";
+    return;
+  }
+
+  data.forEach(message => {
+    const incoming = message.recipient_id === azurasCurrentUser.id;
+
+    const item = document.createElement("div");
+    item.className = "line";
+
+    const heading = document.createElement("strong");
+    heading.textContent = incoming
+      ? "From: " + message.sender_username
+      : "To: " + message.recipient_username;
+
+    const date = document.createElement("small");
+    date.textContent = new Date(message.sent_at).toLocaleString();
+
+    const body = document.createElement("p");
+    body.textContent = message.message_body;
+    body.style.whiteSpace = "pre-wrap";
+
+    item.append(heading, date, body);
+
+    if (incoming && !message.read_at) {
+      const readButton = document.createElement("button");
+      readButton.className = "btn secondary";
+      readButton.type = "button";
+      readButton.textContent = "Mark as read";
+
+      readButton.addEventListener("click", async () => {
+        const { error } = await azurasSupabase
+          .from("messages")
+          .update({ read_at: new Date().toISOString() })
+          .eq("id", message.message_id)
+          .eq("recipient_id", azurasCurrentUser.id)
+          .is("read_at", null);
+
+        if (error) {
+          showMessageStatus("Couldn't mark message as read: " + error.message, true);
+          return;
+        }
+
+        await loadAzurasInbox();
+      });
+
+      item.appendChild(readButton);
+    }
+
+    messageInbox.appendChild(item);
+  });
+}
+
+async function initializeAzurasMessaging() {
+  if (!azurasSupabase) return;
+
+  const { data, error } = await azurasSupabase.auth.getUser();
+
+  if (error || !data.user) {
+    showMessageStatus("Please sign in to use messaging.", true);
+    return;
+  }
+
+  azurasCurrentUser = data.user;
+
+  await loadMessageRecipients();
+  await loadAzurasInbox();
+}
+
+// Send a message.
+messageForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!azurasCurrentUser) {
+    showMessageStatus("Please sign in first.", true);
+    return;
+  }
+
+  const recipientId = messageRecipient.value;
+  const body = messageBody.value.trim();
+
+  if (!recipientId || !body) {
+    showMessageStatus("Choose a recipient and write a message.", true);
+    return;
+  }
+
+  sendMessageButton.disabled = true;
+  sendMessageButton.textContent = "Sending...";
+
+  try {
+    const { error } = await azurasSupabase
+      .from("messages")
+      .insert({
+        sender_id: azurasCurrentUser.id,
+        recipient_id: recipientId,
+        body: body
+      });
+
+    if (error) throw error;
+
+    messageBody.value = "";
+    showMessageStatus("Message sent successfully!");
+
+    await loadAzurasInbox();
+
+  } catch (error) {
+    showMessageStatus("Couldn't send message: " + error.message, true);
+  } finally {
+    sendMessageButton.disabled = false;
+    sendMessageButton.textContent = "Send message";
+  }
+});
+
+// Add a refresh button to the inbox.
+const refreshInboxButton = document.createElement("button");
+refreshInboxButton.type = "button";
+refreshInboxButton.className = "btn secondary";
+refreshInboxButton.textContent = "Refresh inbox";
+refreshInboxButton.addEventListener("click", loadAzurasInbox);
+
+messageInbox.before(refreshInboxButton);
+
+// Connect messaging whenever the approved member signs in.
+const originalSetSignedInView = setSignedInView;
+
+setSignedInView = function(username) {
+  originalSetSignedInView(username);
+  initializeAzurasMessaging();
+};
 initializeAzurasAuth();
 
 </script>
