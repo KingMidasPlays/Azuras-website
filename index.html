@@ -264,6 +264,62 @@ function setSignedInView(username) {
   loginForm.classList.add("hidden");
   signedInPanel.classList.remove("hidden");
   signedInName.textContent = "Signed in as " + username;
+  loadPrivateScripts();
+}
+
+async function loadPrivateScripts() {
+  const scriptsList = document.getElementById("scriptsList");
+  scriptsList.innerHTML = "<p>Loading scripts...</p>";
+
+  const { data: scripts, error } = await azurasSupabase
+    .from("scripts")
+    .select("id,title,storage_path")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    scriptsList.textContent = "Couldn't load scripts. Please try again.";
+    console.error(error);
+    return;
+  }
+
+  if (!scripts || scripts.length === 0) {
+    scriptsList.textContent = "No scripts have been uploaded yet.";
+    return;
+  }
+
+  scriptsList.innerHTML = "";
+
+  for (const script of scripts) {
+    const item = document.createElement("div");
+    const title = document.createElement("h4");
+    const button = document.createElement("button");
+
+    title.textContent = script.title;
+    button.textContent = "Open script";
+    button.className = "btn secondary";
+
+    button.addEventListener("click", async () => {
+      const { data, error } = await azurasSupabase.storage
+        .from("private-scripts")
+        .download(script.storage_path);
+
+      if (error) {
+        alert("Couldn't open this script. Check your access.");
+        console.error(error);
+        return;
+      }
+
+      const fileUrl = URL.createObjectURL(data);
+      const link = document.createElement("a");
+      link.href = fileUrl;
+      link.download = script.title;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
+    });
+
+    item.append(title, button);
+    scriptsList.appendChild(item);
+  }
 }
 
 async function initializeAzurasAuth() {
