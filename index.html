@@ -795,6 +795,63 @@ loginForm.addEventListener("submit", async (event) => {
   }
 });
 
+const createAccountForm = document.getElementById("createAccountForm");
+
+createAccountForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!azurasSupabase) {
+    document.getElementById("createAccountStatus").textContent =
+      "The Supabase connection is not ready. Please refresh the page.";
+    return;
+  }
+
+  const email = document.getElementById("signupEmail").value.trim();
+  const username = document.getElementById("signupUsername").value.trim();
+  const password = document.getElementById("signupPassword").value;
+  const claimCode = document.getElementById("signupClaimCode").value.trim();
+
+  const status = document.getElementById("createAccountStatus");
+  const button = document.getElementById("createAccountButton");
+
+  button.disabled = true;
+  status.textContent = "Creating your Azuras account...";
+
+  try {
+    const { data, error } = await azurasSupabase.functions.invoke(
+      "azuras-membership",
+      {
+        body: {
+          action: "create_account",
+          email,
+          username,
+          password,
+          claimCode
+        }
+      }
+    );
+
+    if (error || !data?.success) {
+      status.textContent =
+        data?.error || error?.message || "Account creation failed.";
+      return;
+    }
+
+    status.textContent =
+      "Account created! You can now sign in with your username and Azuras password.";
+
+    document.getElementById("loginUsername").value = username;
+    document.getElementById("signupPassword").value = "";
+    document.getElementById("signupClaimCode").value = "";
+
+  } catch (error) {
+    console.error("ACCOUNT CREATION ERROR:", error);
+    status.textContent = "Something went wrong. Please try again.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
 document.getElementById("logoutButton").addEventListener("click", async () => {
   if (azurasSupabase) await azurasSupabase.auth.signOut();
   signedInPanel.classList.add("hidden");
