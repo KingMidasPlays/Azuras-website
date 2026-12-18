@@ -143,35 +143,41 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 </section>
 
 
+
 <section id="member-login">
- <div class="eyebrow">Cast & production team</div>
- <h2>Member sign in</h2>
- <p class="sub">Approved members can sign in with the username and password issued for their account.</p>
- <div class="panel auth-panel">
-  <form id="loginForm">
-   <label for="loginUsername">Username</label>
-   <input id="loginUsername" autocomplete="username" maxlength="30" required placeholder="Your member username">
-   <label for="loginPassword">Password</label>
-   <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Your password">
-   <button class="btn primary" type="submit" id="loginButton">Sign in</button>
-   <p class="status" id="loginStatus" role="status" aria-live="polite"></p>
-  </form>
-  <div id="signedInPanel" class="account-status hidden">
-  <strong id="signedInName"></strong>
-  <h3>Azuras Members Library</h3>
-  <p>Welcome to the private members area.</p>
-  <div id="scriptsList">
-    <p>Loading scripts...</p>
+  <div class="eyebrow">Cast & production team</div>
+  <h2>Member sign in</h2>
+  <p class="sub">Approved members can sign in with their username and password.</p>
+
+  <div class="panel auth-panel">
+    <form id="loginForm">
+      <label for="loginUsername">Username</label>
+      <input id="loginUsername" autocomplete="username" maxlength="30" required placeholder="Your member username">
+
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Your password">
+
+      <button class="btn primary" type="submit" id="loginButton">Sign in</button>
+      <p class="status" id="loginStatus" role="status" aria-live="polite"></p>
+    </form>
+
+    <div id="signedInPanel" class="account-status hidden">
+      <strong id="signedInName"></strong>
+      <h3>Azuras Members Library</h3>
+      <p>Welcome to the private members area.</p>
+      <div id="scriptsList">
+        <p>Loading scripts...</p>
+      </div>
+      <button class="btn secondary" type="button" id="logoutButton">Sign out</button>
+    </div>
+
+    <p class="notice">
+      Only use the official site. Never share your password.
+      Ask the project owner for account help through a parent/guardian-managed contact method.
+    </p>
   </div>
-  <button class="btn secondary" type="button" id="logoutButton">Sign out</button>
-</div>
-   <strong id="signedInName"></strong>
-   <p>You are signed in. Private scripts and messaging are not enabled on this page yet.</p>
-   <button class="btn secondary" type="button" id="logoutButton">Sign out</button>
-  </div>
-  <p class="notice">Only use the official site. Never share your password with another member or send it in a message. If you need account help, ask the project owner through a parent/guardian-managed contact method.</p>
- </div>
 </section>
+
 
 </main>
 <footer>ELEMENTAL KNIGHTS OF AZURAS OFFICIAL<br><small>Website prototype. Audio previews work locally. Audition and idea forms do not send submissions. Supabase username sign-in is a connection scaffold; private scripts, member administration, and messaging are not enabled yet.</small></footer>
@@ -267,84 +273,80 @@ function setSignedInView(username) {
   loadPrivateScripts();
 }
 
+
 async function loadPrivateScripts() {
   const scriptsList = document.getElementById("scriptsList");
-  scriptsList.innerHTML = "<p>Loading scripts...</p>";
+  scriptsList.textContent = "Loading scripts...";
 
-  const { data: scripts, error } = await azurasSupabase
-    .from("scripts")
-    .select("id,title,storage_path")
-    .order("created_at", { ascending: false });
+  try {
+    const { data: scripts, error } = await azurasSupabase
+      .from("scripts")
+      .select("id,title,storage_path")
+      .order("created_at", { ascending: false });
 
-  if (error) {
+    if (error) throw error;
+
+    if (!scripts || scripts.length === 0) {
+      scriptsList.textContent = "No scripts have been uploaded yet.";
+      return;
+    }
+
+    scriptsList.replaceChildren();
+
+    for (const script of scripts) {
+      const item = document.createElement("div");
+      item.className = "line";
+
+      const title = document.createElement("h4");
+      title.textContent = script.title;
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Download script";
+      button.className = "btn secondary";
+
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        button.textContent = "Downloading...";
+
+        try {
+          const { data: file, error: downloadError } =
+            await azurasSupabase.storage
+              .from("private-scripts")
+              .download(script.storage_path);
+
+          if (downloadError) throw downloadError;
+
+          const fileUrl = URL.createObjectURL(file);
+          const link = document.createElement("a");
+
+          link.href = fileUrl;
+          link.download = script.title;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
+
+          button.textContent = "Downloaded!";
+        } catch (error) {
+          console.error("Script download error:", error);
+          alert("Couldn't download this script. Check your access.");
+          button.textContent = "Download script";
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      item.append(title, button);
+      scriptsList.appendChild(item);
+    }
+  } catch (error) {
+    console.error("Script library error:", error);
     scriptsList.textContent = "Couldn't load scripts. Please try again.";
-    console.error(error);
-    return;
-  }
-
-  if (!scripts || scripts.length === 0) {
-    scriptsList.textContent = "No scripts have been uploaded yet.";
-    return;
-  }
-
-  scriptsList.innerHTML = "";
-
-  for (const script of scripts) {
-    const item = document.createElement("div");
-    const title = document.createElement("h4");
-    const button = document.createElement("button");
-
-    title.textContent = script.title;
-    button.textContent = "Open script";
-    button.className = "btn secondary";
-
-    button.addEventListener("click", async () => {
-  const { data: { session } } = await azurasSupabase.auth.getSession();
-
-  console.log("Session exists:", !!session);
-
-  const { data, error } = await azurasSupabase.storage
-    .from("private-scripts")
-    .download(script.storage_path);
-
-  if (error) {
-    alert("Download failed: " + error.message);
-    console.error("Storage error:", error);
-    return;
-  }
-
-  const fileUrl = URL.createObjectURL(data);
-  window.open(fileUrl, "_blank");
-  setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
-});
-
-  const fileUrl = URL.createObjectURL(data);
-  window.open(fileUrl, "_blank");
-  setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
-});
-
-  const fileUrl = URL.createObjectURL(data);
-  window.open(fileUrl, "_blank");
-  setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
-});
-
-  const fileUrl = URL.createObjectURL(data);
-  window.open(fileUrl, "_blank");
-  setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
-});
-
-      const fileUrl = URL.createObjectURL(data);
-      const link = document.createElement("a");
-      link.href = fileUrl;
-      link.download = script.title;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
-    });
-
-    item.append(title, button);
-    scriptsList.appendChild(item);
   }
 }
+
 
 async function initializeAzurasAuth() {
   if (SUPABASE_URL.includes("PASTE_") || SUPABASE_PUBLISHABLE_KEY.includes("PASTE_")) {
