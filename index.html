@@ -299,15 +299,24 @@ async function loadPrivateScripts() {
     button.className = "btn secondary";
 
     button.addEventListener("click", async () => {
-      const { data, error } = await azurasSupabase.storage
-        .from("private-scripts")
-        .download(script.storage_path);
+  const { data: { session } } = await azurasSupabase.auth.getSession();
 
-      if (error) {
-        alert("Couldn't open this script. Check your access.");
-        console.error(error);
-        return;
-      }
+  console.log("Session exists:", !!session);
+
+  const { data, error } = await azurasSupabase.storage
+    .from("private-scripts")
+    .download(script.storage_path);
+
+  if (error) {
+    alert("Download failed: " + error.message);
+    console.error("Storage error:", error);
+    return;
+  }
+
+  const fileUrl = URL.createObjectURL(data);
+  window.open(fileUrl, "_blank");
+  setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
+});
 
       const fileUrl = URL.createObjectURL(data);
       const link = document.createElement("a");
