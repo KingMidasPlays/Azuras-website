@@ -168,6 +168,36 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
       <div id="scriptsList">
         <p>Loading scripts...</p>
       </div>
+     <div class="line" id="azurasMessages">
+  <h3>⚔️ Azuras Messages</h3>
+  <p class="muted">Your private production inbox.</p>
+
+  <p id="messageStatus" class="status" role="status"></p>
+
+  <form id="azurasMessageForm">
+    <label for="messageRecipient">Send message to</label>
+    <select id="messageRecipient" required>
+      <option value="">Loading members...</option>
+    </select>
+
+    <label for="messageBody">Your message</label>
+    <textarea
+      id="messageBody"
+      maxlength="1200"
+      required
+      placeholder="Write a project-related message..."
+    ></textarea>
+
+    <button class="btn primary" id="sendMessageButton" type="submit">
+      Send message
+    </button>
+  </form>
+
+  <h3 style="margin-top:24px">Inbox</h3>
+  <div id="messageInbox">
+    <p class="muted">Your messages will appear here.</p>
+  </div>
+</div>
       <button class="btn secondary" type="button" id="logoutButton">Sign out</button>
     </div>
 
