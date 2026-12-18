@@ -293,7 +293,7 @@ loginForm.addEventListener("submit", async (event) => {
   showLoginStatus("Checking your account…");
 
   try {
-    const { data, error } = await azurasSupabase.functions.invoke("username-login", {
+    const { data, error } = await azurasSupabase.functions.invoke("Username-functions", {
       body: { username, password }
     });
 
