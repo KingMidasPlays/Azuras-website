@@ -553,6 +553,10 @@ document.getElementById('soundForm').addEventListener('submit', async e => {
   }
 
   status.style.display = 'block';
+  if (!azurasSupabase) {
+  status.textContent = 'Website connection is not ready. Refresh and try again.';
+  return;
+}
   status.textContent = 'Uploading your sound...';
 
   try {
