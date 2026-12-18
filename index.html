@@ -274,6 +274,7 @@ function setSignedInView(username) {
 }
 
 
+
 async function loadPrivateScripts() {
   const scriptsList = document.getElementById("scriptsList");
   scriptsList.textContent = "Loading scripts...";
@@ -287,7 +288,7 @@ async function loadPrivateScripts() {
     if (error) throw error;
 
     if (!scripts || scripts.length === 0) {
-      scriptsList.textContent = "No scripts have been uploaded yet.";
+      scriptsList.textContent = "No scripts uploaded yet.";
       return;
     }
 
@@ -301,51 +302,44 @@ async function loadPrivateScripts() {
       title.textContent = script.title;
 
       const button = document.createElement("button");
-      button.type = "button";
       button.textContent = "Download script";
       button.className = "btn secondary";
+      button.type = "button";
 
       button.addEventListener("click", async () => {
-        button.disabled = true;
-        button.textContent = "Downloading...";
-
         try {
-          const { data: file, error: downloadError } =
-            await azurasSupabase.storage
-              .from("private-scripts")
-              .download(script.storage_path);
+          const { data, error } = await azurasSupabase.storage
+            .from("private-scripts")
+            .download(script.storage_path);
 
-          if (downloadError) throw downloadError;
+          if (error) throw error;
 
-          const fileUrl = URL.createObjectURL(file);
+          const url = URL.createObjectURL(data);
           const link = document.createElement("a");
-
-          link.href = fileUrl;
+          link.href = url;
           link.download = script.title;
           document.body.appendChild(link);
           link.click();
           link.remove();
 
-          setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
 
-          button.textContent = "Downloaded!";
         } catch (error) {
-          console.error("Script download error:", error);
-          alert("Couldn't download this script. Check your access.");
-          button.textContent = "Download script";
-        } finally {
-          button.disabled = false;
+          console.error("DOWNLOAD ERROR:", error);
+          alert("Download error: " + error.message);
         }
       });
 
       item.append(title, button);
       scriptsList.appendChild(item);
     }
+
   } catch (error) {
-    console.error("Script library error:", error);
-    scriptsList.textContent = "Couldn't load scripts. Please try again.";
+    console.error("LIBRARY ERROR:", error);
+    scriptsList.textContent = "Library error: " + error.message;
   }
 }
+
 
 
 async function initializeAzurasAuth() {
