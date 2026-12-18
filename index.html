@@ -5,6 +5,117 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0b13">
 <title>Elemental Knights of Azuras Official</title>
+/* AZURAS MESSAGING APP */
+
+.messages-tab {
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.messages-layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 12px;
+  min-height: 440px;
+}
+
+.messages-sidebar,
+.chat-panel {
+  background: #10101a;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  min-width: 0;
+}
+
+#conversationList {
+  display: grid;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.conversation-button {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #151522;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.conversation-button.active {
+  border-color: var(--gold);
+  background: #29213a;
+}
+
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+#chatMessages {
+  flex: 1;
+  min-height: 260px;
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0;
+}
+
+.chat-bubble {
+  max-width: 82%;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow-wrap: anywhere;
+}
+
+.chat-bubble.mine {
+  align-self: flex-end;
+  background: #302344;
+  border-color: #65518f;
+}
+
+.chat-bubble.theirs {
+  align-self: flex-start;
+  background: #1d1b2d;
+}
+
+.chat-meta {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.chat-compose {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+@media(max-width:760px) {
+  .messages-layout {
+    grid-template-columns: 1fr;
+  }
+
+  #conversationList {
+    max-height: 180px;
+  }
+}
 <style>
 :root{--bg:#0b0b13;--panel:#151522;--panel2:#1d1b2d;--gold:#e8bd69;--violet:#9e83ff;--text:#f6f2ff;--muted:#b5b0c7;--line:#37334c}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 82% 0%,#30234a 0,transparent 38%),var(--bg);color:var(--text);font-family:system-ui,Segoe UI,Arial,sans-serif;line-height:1.65}
@@ -37,7 +148,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 </style>
 </head>
 <body>
-<header><nav><div class="logo">ELEMENTAL KNIGHTS OF AZURAS</div><div class="links"><a href="#read">Read</a><a href="#scripts">Voice lines</a><a href="#audition">Audition</a><a href="#sounds">Sounds</a><a href="#ideas">Ideas</a><a href="#staff">Staff portal</a><a href="#member-login">Member login</a></div></nav></header>
+<header><nav><div class="logo">ELEMENTAL KNIGHTS OF AZURAS</div><div class="links"><a href="#read">Read</a><a href="#scripts">Voice lines</a><a href="#audition">Audition</a><a href="#sounds">Sounds</a><a href="#ideas">Ideas</a><a href="#messages">Messages</a><a href="#staff">Staff portal</a><a href="#member-login">Member login</a></div></nav></header>
 <main>
 <section class="hero" style="border:0">
 <div class="eyebrow">The world of Elemental Knights of Azuras</div>
