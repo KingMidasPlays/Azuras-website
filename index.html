@@ -787,7 +787,68 @@ async function loadPrivateScripts() {
     scriptsList.textContent = "Library error: " + error.message;
   }
 }
+async function loadVerificationInbox() {
+  const list = document.getElementById("verificationInboxList");
+  const status = document.getElementById("verificationInboxStatus");
 
+  list.textContent = "Loading verification requests...";
+  status.textContent = "";
+
+  try {
+    const { data, error } = await azurasSupabase.functions.invoke(
+      "azuras-membership",
+      {
+        body: { action: "list_verifications" }
+      }
+    );
+
+    if (error || !data?.success) {
+      throw new Error(data?.error || error?.message || "Could not load inbox.");
+    }
+
+    list.replaceChildren();
+
+    if (!data.verifications.length) {
+      list.textContent = "No pending verification requests.";
+      return;
+    }
+
+    for (const request of data.verifications) {
+      const item = document.createElement("div");
+      item.className = "line";
+
+      const details = document.createElement("p");
+      details.textContent =
+        "Username: " + request.username +
+        " | Email: " + request.email;
+
+      const code = document.createElement("strong");
+      code.textContent = "Code: " + request.verification_code;
+
+      const copyButton = document.createElement("button");
+      copyButton.type = "button";
+      copyButton.className = "btn secondary";
+      copyButton.textContent = "Copy code";
+
+      copyButton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(request.verification_code);
+          copyButton.textContent = "Copied!";
+        } catch {
+          status.textContent = "Copy failed. Select and copy the code manually.";
+        }
+      });
+
+      item.append(details, code, copyButton);
+      list.appendChild(item);
+    }
+
+  } catch (error) {
+    console.error("VERIFICATION INBOX ERROR:", error);
+    status.textContent = error.message;
+    list.textContent = "Could not load verification requests.";
+  }
+}
 async function initializeAzurasAuth() {
   if (SUPABASE_URL.includes("PASTE_") || SUPABASE_PUBLISHABLE_KEY.includes("PASTE_")) {
     showLoginStatus("The website connection still needs your Supabase Project URL and publishable key.");
