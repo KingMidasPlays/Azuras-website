@@ -895,8 +895,16 @@ async function loadVerificationInbox() {
   list.textContent = "Loading verification requests...";
   status.textContent = "";
 
-  try {
-    const { data, error } = await azurasSupabase.functions.invoke(
+ try {
+  const { data: { session } } = await azurasSupabase.auth.getSession();
+
+  console.log("ADMIN SESSION CHECK:", {
+    hasSession: !!session,
+    hasAccessToken: !!session?.access_token,
+    userId: session?.user?.id
+  });
+
+  const { data, error } = await azurasSupabase.functions.invoke(
       "azuras-membership",
       {
         body: { action: "list_verifications" }
