@@ -793,22 +793,31 @@ async function initializeAzurasAuth() {
     showLoginStatus("The website connection still needs your Supabase Project URL and publishable key.");
     return;
   }
+
   if (!window.supabase || !window.supabase.createClient) {
     showLoginStatus("The sign-in library did not load. Refresh the page and try again.");
     return;
   }
-  azurasSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+  azurasSupabase = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
+
   const { data: { session } } = await azurasSupabase.auth.getSession();
+
   if (session) {
     const { data: profile } = await azurasSupabase
       .from("members")
-      .select("username,is_approved")
+      .select("username,is_approved,is_admin")
       .eq("id", session.user.id)
       .maybeSingle();
-    if (profile && profile.is_approved) setSignedInView(profile.username);
+
+    if (profile && profile.is_approved) {
+      setSignedInView(profile.username, profile.is_admin === true);
+    }
   }
 }
-
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!azurasSupabase) {
