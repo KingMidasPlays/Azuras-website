@@ -864,7 +864,7 @@ loginForm.addEventListener("submit", async (event) => {
     }
 
     showLoginStatus("Signed in successfully.");
-    setSignedInView(profile.username);
+        setSignedInView(profile.username, profile.is_admin === true);
   } catch (error) {
     showLoginStatus("Couldn't reach the sign-in service. Please try again later.");
   } finally {
