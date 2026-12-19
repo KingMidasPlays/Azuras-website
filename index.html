@@ -136,7 +136,7 @@ form{display:grid;gap:10px}label{font-weight:750;font-size:.9rem;margin-top:5px}
 input[type=file]{padding:10px}audio{width:100%;margin-top:10px} .preview{margin-top:13px;padding:14px;background:#10101a;border:1px dashed #51486e;border-radius:10px;display:none}
 .line-list{display:grid;gap:12px}.line{padding:15px;background:#10101a;border:1px solid var(--line);border-radius:11px}.line p{margin:5px 0;color:var(--muted)}
 .notice{font-size:.88rem;color:#ddd2f4;background:#211d31;border-left:3px solid var(--violet);padding:12px 14px;border-radius:7px;margin:15px 0}
-small,.muted{color:var(--muted)}.status{color:var(--gold);display:none}
+small,.muted{color:var(--muted)}.status{color:var(--gold);display:block;min-height:1.5em}
 footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);color:var(--muted)}
 
 .auth-panel{max-width:620px;margin:18px auto 0}
@@ -161,7 +161,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
       <a href="#create-account" id="createAccountNav">Create Account</a>
       <a href="#claim-membership" id="claimMembershipNav" class="hidden">Claim Membership</a>
       <a href="#staff" id="staffPortalNav" class="hidden">Staff Portal</a>
-      <a href="#member-login" id="memberLoginNav" class="hidden">Member login</a>
+      <a href="#member-login">Member login</a>
     </div>
   </nav>
 </header>
@@ -299,7 +299,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 <section id="create-account">
   <div class="eyebrow">Join the production team</div>
   <h2>Create Your Azuras Account</h2>
-  <p class="sub">Have an approved one-time membership claim code? Enter it below to verify your email and create your Azuras account.</p>
+    <p class="sub">Create your Azuras account first, then claim your approved membership separately.</p>
   <div class="panel auth-panel">
     <h3>Create your Azuras account</h3>
     <p class="sub">Approved applicants must verify their email before creating an account.</p>
@@ -310,9 +310,6 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 
       <label for="signupUsername">Your approved Azuras username</label>
       <input id="signupUsername" maxlength="30" required placeholder="Your username">
-
-      <label for="signupClaimCode">Your one-time membership claim code</label>
-      <input id="signupClaimCode" required placeholder="Enter your claim code">
 
       <button class="btn primary" type="submit" id="requestVerificationButton">
         Request verification code
@@ -373,25 +370,39 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 </section>
 <section id="claim-membership" class="hidden">
   <div class="eyebrow">Cast & production team</div>
-  <h2>Your Membership</h2>
+  <h2>Claim Your Membership</h2>
+
   <p class="sub">
-    Your approved Azuras membership is connected to your account.
+    Already have an approved membership application?
+    Enter the one-time claim code provided by the Azuras admin team.
   </p>
 
   <div class="panel auth-panel">
-    <h3>Membership successfully claimed</h3>
-    <p>
-      Your account has been created and approved.
-      Your membership is now connected to your Azuras account.
-    </p>
+    <h3>Activate your membership</h3>
 
-    <div class="notice">
-      Welcome to the Elemental Knights of Azuras production team!
-    </div>
+    <form id="claimMembershipForm">
+      <label for="membershipClaimCode">
+        One-time membership claim code
+      </label>
 
-    <a class="btn primary" href="#member-login">
-      Go to Members Library
-    </a>
+      <input
+        id="membershipClaimCode"
+        type="text"
+        placeholder="Enter your membership claim code"
+        autocomplete="off"
+        required
+      >
+
+      <button class="btn primary" type="submit" id="claimMembershipButton">
+        Claim Membership
+      </button>
+
+      <p
+        id="claimMembershipStatus"
+        class="sub"
+        aria-live="polite"
+      ></p>
+    </form>
   </div>
 </section>
 <section id="member-login">
@@ -752,6 +763,7 @@ function showLoginStatus(message) {
 
 let azurasIsAdmin = false;
 let azurasIsSignedIn = false;
+let azurasIsApproved = false;
 
 function updateMembershipSections() {
   const createSection = document.getElementById("create-account");
@@ -761,34 +773,30 @@ function updateMembershipSections() {
   const createNav = document.getElementById("createAccountNav");
   const claimNav = document.getElementById("claimMembershipNav");
   const staffNav = document.getElementById("staffPortalNav");
-  const memberLoginNav = document.getElementById("memberLoginNav");
 
-  // Account creation is only for visitors.
+  // Visitors can create accounts.
   createSection.classList.toggle("hidden", azurasIsSignedIn);
   createNav.classList.toggle("hidden", azurasIsSignedIn);
-  memberLoginNav.classList.toggle("hidden", !azurasIsSignedIn);
 
-  // Membership is only for signed-in non-admin members.
-  claimSection.classList.toggle(
-    "hidden",
-    !azurasIsSignedIn || azurasIsAdmin
-  );
+  // Only signed-in, unapproved members need to claim membership.
+  const needsMembership = azurasIsSignedIn &&
+    !azurasIsApproved &&
+    !azurasIsAdmin;
 
-  claimNav.classList.toggle(
-    "hidden",
-    !azurasIsSignedIn || azurasIsAdmin
-  );
+  claimSection.classList.toggle("hidden", !needsMembership);
+  claimNav.classList.toggle("hidden", !needsMembership);
 
-  // Staff Portal is only for admins.
+  // Only admins can access Staff Portal.
   staffSection.classList.toggle("hidden", !azurasIsAdmin);
   staffNav.classList.toggle("hidden", !azurasIsAdmin);
 }
 
 updateMembershipSections();
 
-function setSignedInView(username, isAdmin = false) {
+function setSignedInView(username, isAdmin = false, isApproved = false) {
   azurasIsSignedIn = true;
   azurasIsAdmin = isAdmin === true;
+  azurasIsApproved = isApproved === true || azurasIsAdmin;
 
   updateMembershipSections();
 
@@ -799,12 +807,17 @@ function setSignedInView(username, isAdmin = false) {
   const inbox = document.getElementById("azurasVerificationInbox");
 
   if (inbox) {
-    inbox.style.display = isAdmin ? "block" : "none";
+    inbox.style.display = azurasIsAdmin ? "block" : "none";
   }
 
-  loadPrivateScripts();
+  if (azurasIsApproved) {
+    loadPrivateScripts();
+  } else {
+    document.getElementById("scriptsList").textContent =
+      "Claim your membership to access private scripts.";
+  }
 
-  if (isAdmin) {
+  if (azurasIsAdmin) {
     loadVerificationInbox();
   }
 }
@@ -964,8 +977,12 @@ async function initializeAzurasAuth() {
       .eq("id", session.user.id)
       .maybeSingle();
 
-    if (profile && profile.is_approved) {
-      setSignedInView(profile.username, profile.is_admin === true);
+        if (profile) {
+        setSignedInView(
+        profile.username,
+        profile.is_admin === true,
+        profile.is_approved === true
+      );
     }
   }
 }
@@ -993,39 +1010,45 @@ console.log("AZURAS LOGIN BUTTON WORKED");
       return;
     }
 
-    const { error: sessionError } = await azurasSupabase.auth.setSession({
-      access_token: data.access_token,
-      refresh_token: data.refresh_token
-    });
-
+    const { data: sessionData, error: sessionError } =
+  await azurasSupabase.auth.setSession({
+    access_token: data.access_token,
+    refresh_token: data.refresh_token
+  });
     if (sessionError) {
       showLoginStatus("Your sign-in could not be completed. Please try again.");
       return;
     }
 
     const { data: profile, error: profileError } = await azurasSupabase
-      .from("members")
-      .select("username,is_approved,is_admin")
-      .eq("id", data.user.id)
-      .maybeSingle();
+  .from("members")
+  .select("username,is_approved,is_admin")
+  .eq("id", sessionData.user.id)
+  .maybeSingle();
 
-    if (profileError || !profile || !profile.is_approved) {
-      await azurasSupabase.auth.signOut();
-      showLoginStatus("This account is not approved for member access.");
-      return;
-    }
+if (profileError || !profile) {
+  await azurasSupabase.auth.signOut();
+  showLoginStatus("Could not find your Azuras member account.");
+  return;
+}
 
-    showLoginStatus("Signed in successfully.");
-        setSignedInView(profile.username, profile.is_admin === true);
+showLoginStatus("Signed in successfully.");
+
+setSignedInView(
+  profile.username,
+  profile.is_admin === true,
+  profile.is_approved === true
+);
+
   } catch (error) {
-    showLoginStatus("Couldn't reach the sign-in service. Please try again later.");
+    console.error("LOGIN ERROR:", error);
+    showLoginStatus("Something went wrong while signing in. Please try again.");
   } finally {
     loginButton.disabled = false;
     loginButton.textContent = "Sign in";
   }
 });
-
-
+    
 // AZURAS EMAIL VERIFICATION
 
 const requestVerificationForm =
@@ -1042,7 +1065,6 @@ requestVerificationForm.addEventListener("submit", async (event) => {
 
   const email = document.getElementById("signupEmail").value.trim();
   const username = document.getElementById("signupUsername").value.trim();
-  const claimCode = document.getElementById("signupClaimCode").value.trim();
 
   const status = document.getElementById("verificationRequestStatus");
   const button = document.getElementById("requestVerificationButton");
@@ -1058,12 +1080,10 @@ requestVerificationForm.addEventListener("submit", async (event) => {
   try {
     const { data, error } = await azurasSupabase.functions.invoke(
       "azuras-membership",
-      {
-        body: {
-          action: "request_verification",
-          email,
-          username,
-          claimCode
+      {body: {
+         action: "request_verification",
+         email,
+         username
         }
       }
     );
@@ -1091,7 +1111,6 @@ verifyEmailForm.addEventListener("submit", async (event) => {
 
   const email = document.getElementById("signupEmail").value.trim();
   const username = document.getElementById("signupUsername").value.trim();
-  const claimCode = document.getElementById("signupClaimCode").value.trim();
   const verificationCode =
     document.getElementById("signupVerificationCode").value.trim();
 
@@ -1111,11 +1130,10 @@ verifyEmailForm.addEventListener("submit", async (event) => {
       "azuras-membership",
       {
         body: {
-          action: "verify_email",
-          email,
-          username,
-          claimCode,
-          verificationCode
+           action: "verify_email",
+           email,
+           username,
+           verificationCode
         }
       }
     );
@@ -1143,7 +1161,6 @@ createAccountForm.addEventListener("submit", async (event) => {
 
   const email = document.getElementById("signupEmail").value.trim();
   const username = document.getElementById("signupUsername").value.trim();
-  const claimCode = document.getElementById("signupClaimCode").value.trim();
   const password = document.getElementById("signupPassword").value;
 
   const status = document.getElementById("createAccountStatus");
@@ -1161,12 +1178,11 @@ createAccountForm.addEventListener("submit", async (event) => {
     const { data, error } = await azurasSupabase.functions.invoke(
       "azuras-membership",
       {
-        body: {
+       body: {
           action: "create_account",
           email,
           username,
-          password,
-          claimCode
+          password
         }
       }
     );
@@ -1182,7 +1198,6 @@ createAccountForm.addEventListener("submit", async (event) => {
 
     document.getElementById("loginUsername").value = username;
     document.getElementById("signupPassword").value = "";
-    document.getElementById("signupClaimCode").value = "";
     document.getElementById("signupVerificationCode").value = "";
 
   } catch (error) {
@@ -1198,6 +1213,7 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
 
   azurasIsAdmin = false;
   azurasIsSignedIn = false;
+  azurasIsApproved = false;
 
   updateMembershipSections();
 
@@ -1566,9 +1582,12 @@ document.querySelectorAll('header nav a[href^="#"]').forEach(link => {
 // Connect the messaging app to the existing sign-in function.
 const originalSetSignedInView = setSignedInView;
 
-setSignedInView = function(username, isAdmin = false) {
-  originalSetSignedInView(username, isAdmin);
-  initializeAzurasMessaging();
+setSignedInView = function(username, isAdmin = false, isApproved = false) {
+  originalSetSignedInView(username, isAdmin, isApproved);
+
+  if (isApproved || isAdmin) {
+    initializeAzurasMessaging();
+  }
 };
 // Clear messaging access when signing out.
 document.getElementById("logoutButton").addEventListener("click", () => {
@@ -1578,6 +1597,70 @@ document.getElementById("logoutButton").addEventListener("click", () => {
   azurasMessages = [];
   showMainWebsite();
 });
+
+// Handle membership claiming.
+document.getElementById("claimMembershipForm")
+  .addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const codeInput = document.getElementById("membershipClaimCode");
+    const status = document.getElementById("claimMembershipStatus");
+    const button = document.getElementById("claimMembershipButton");
+
+    const claimCode = codeInput.value.trim();
+
+    if (!claimCode) {
+      status.textContent = "Please enter your membership claim code.";
+      return;
+    }
+
+    if (!azurasSupabase) {
+      status.textContent = "Supabase is not connected. Please refresh.";
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Claiming...";
+    status.textContent = "Verifying your membership code...";
+
+    try {
+      const { data, error } = await azurasSupabase.functions.invoke(
+        "azuras-membership",
+        {
+          body: {
+            action: "claim_membership",
+            claimCode
+          }
+        }
+      );
+
+      if (error) throw error;
+
+      if (!data || !data.success) {
+        throw new Error(data?.error || "Membership claim failed.");
+      }
+
+      azurasIsApproved = true;
+      updateMembershipSections();
+
+      status.textContent =
+        "Congratulations! Your Azuras membership is now active.";
+
+      codeInput.value = "";
+
+      loadPrivateScripts();
+initializeAzurasMessaging();
+      
+    } catch (error) {
+      console.error("Membership claim error:", error);
+      status.textContent =
+        error.message || "Could not claim membership. Please try again.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "Claim Membership";
+    }
+  });
+
 initializeAzurasAuth();
 
 </script>
