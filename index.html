@@ -882,6 +882,7 @@ async function initializeAzurasAuth() {
   }
 }
 loginForm.addEventListener("submit", async (event) => {
+console.log("AZURAS LOGIN BUTTON WORKED");
   event.preventDefault();
   if (!azurasSupabase) {
     showLoginStatus("The Supabase connection is not configured yet.");
