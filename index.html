@@ -161,7 +161,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
       <a href="#create-account" id="createAccountNav">Create Account</a>
       <a href="#claim-membership" id="claimMembershipNav" class="hidden">Claim Membership</a>
       <a href="#staff" id="staffPortalNav" class="hidden">Staff Portal</a>
-      <a href="#member-login">Member login</a>
+      <a href="#member-login" id="memberLoginNav" class="hidden">Member login</a>
     </div>
   </nav>
 </header>
@@ -761,10 +761,12 @@ function updateMembershipSections() {
   const createNav = document.getElementById("createAccountNav");
   const claimNav = document.getElementById("claimMembershipNav");
   const staffNav = document.getElementById("staffPortalNav");
+  const memberLoginNav = document.getElementById("memberLoginNav");
 
   // Account creation is only for visitors.
   createSection.classList.toggle("hidden", azurasIsSignedIn);
   createNav.classList.toggle("hidden", azurasIsSignedIn);
+  memberLoginNav.classList.toggle("hidden", !azurasIsSignedIn);
 
   // Membership is only for signed-in non-admin members.
   claimSection.classList.toggle(
