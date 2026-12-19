@@ -917,7 +917,7 @@ console.log("AZURAS LOGIN BUTTON WORKED");
 
     const { data: profile, error: profileError } = await azurasSupabase
       .from("members")
-      .select("username,is_approved")
+      .select("username,is_approved,is_admin")
       .eq("id", data.user.id)
       .maybeSingle();
 
@@ -940,7 +940,7 @@ console.log("AZURAS LOGIN BUTTON WORKED");
 
 // AZURAS EMAIL VERIFICATION
 
-const requestVerificationForm =
+requestVerificationForm =
   document.getElementById("requestVerificationForm");
 
 const verifyEmailForm =
@@ -1492,11 +1492,10 @@ document.querySelectorAll('header nav a[href^="#"]').forEach(link => {
 // Connect the messaging app to the existing sign-in function.
 const originalSetSignedInView = setSignedInView;
 
-setSignedInView = function(username) {
-  originalSetSignedInView(username);
+setSignedInView = function(username, isAdmin = false) {
+  originalSetSignedInView(username, isAdmin);
   initializeAzurasMessaging();
 };
-
 // Clear messaging access when signing out.
 document.getElementById("logoutButton").addEventListener("click", () => {
   azurasCurrentUser = null;
