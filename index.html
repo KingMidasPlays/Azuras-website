@@ -148,14 +148,37 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 </style>
 </head>
 <body>
-<header><nav><div class="logo">ELEMENTAL KNIGHTS OF AZURAS</div><div class="links"><a href="#read">Read</a><a href="#scripts">Voice lines</a><a href="#audition">Audition</a><a href="#sounds">Sounds</a><a href="#ideas">Ideas</a><a href="#messages">Messages</a><a href="#claim-membership" id="claimMembershipNav">Claim Membership</a><a href="#staff" id="staffPortalNav" class="hidden">Staff Portal</a><a href="#member-login">Member login</a></div></nav></header>
+<header>
+  <nav>
+    <div class="logo">ELEMENTAL KNIGHTS OF AZURAS</div>
+    <div class="links">
+      <a href="#read">Read</a>
+      <a href="#scripts">Voice lines</a>
+      <a href="#audition">Audition</a>
+      <a href="#sounds">Sounds</a>
+      <a href="#ideas">Ideas</a>
+      <a href="#messages">Messages</a>
+      <a href="#create-account" id="createAccountNav">Create Account</a>
+      <a href="#claim-membership" id="claimMembershipNav" class="hidden">Claim Membership</a>
+      <a href="#staff" id="staffPortalNav" class="hidden">Staff Portal</a>
+      <a href="#member-login">Member login</a>
+    </div>
+  </nav>
+</header>
+
 <main>
-<section class="hero" style="border:0">
-<div class="eyebrow">The world of Elemental Knights of Azuras</div>
-<h1>Enter the<br><span>Realm.</span></h1>
-<p class="lead">Read about the world, explore audition lines, share voice performances, and contribute creative ideas to Element Knights.</p>
-<div class="actions"><a class="btn primary" href="#read">Explore the lore</a><a class="btn secondary" href="#audition">Audition</a></div>
-</section>
+  <section class="hero" style="border:0">
+    <div class="eyebrow">The world of Elemental Knights of Azuras</div>
+    <h1>Enter the<br><span>Realm.</span></h1>
+    <p class="lead">
+      Read about the world, explore audition lines, share voice performances,
+      and contribute creative ideas to Elemental Knights.
+    </p>
+    <div class="actions">
+      <a class="btn primary" href="#read">Explore the lore</a>
+      <a class="btn secondary" href="#audition">Audition</a>
+    </div>
+  </section>
 
 <section id="read">
 <div class="eyebrow">The story so far</div><h2>Read the realm</h2><p class="sub">A spoiler-light introduction to the world and its established lore.</p>
@@ -273,9 +296,9 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 
 
 
-<section id="claim-membership">
-  <div class="eyebrow">Approved cast & production team</div>
-  <h2>Claim Membership</h2>
+<section id="create-account">
+  <div class="eyebrow">Join the production team</div>
+  <h2>Create Your Azuras Account</h2>
   <p class="sub">Have an approved one-time membership claim code? Enter it below to verify your email and create your Azuras account.</p>
   <div class="panel auth-panel">
     <h3>Create your Azuras account</h3>
@@ -348,7 +371,29 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
     </p>
   </div>
 </section>
+<section id="claim-membership" class="hidden">
+  <div class="eyebrow">Cast & production team</div>
+  <h2>Your Membership</h2>
+  <p class="sub">
+    Your approved Azuras membership is connected to your account.
+  </p>
 
+  <div class="panel auth-panel">
+    <h3>Membership successfully claimed</h3>
+    <p>
+      Your account has been created and approved.
+      Your membership is now connected to your Azuras account.
+    </p>
+
+    <div class="notice">
+      Welcome to the Elemental Knights of Azuras production team!
+    </div>
+
+    <a class="btn primary" href="#member-login">
+      Go to Members Library
+    </a>
+  </div>
+</section>
 <section id="member-login">
   <div class="eyebrow">Cast & production team</div>
   <h2>Member sign in</h2>
@@ -706,25 +751,45 @@ function showLoginStatus(message) {
 }
 
 let azurasIsAdmin = false;
+let azurasIsSignedIn = false;
 
 function updateMembershipSections() {
+  const createSection = document.getElementById("create-account");
   const claimSection = document.getElementById("claim-membership");
   const staffSection = document.getElementById("staff");
+
+  const createNav = document.getElementById("createAccountNav");
   const claimNav = document.getElementById("claimMembershipNav");
   const staffNav = document.getElementById("staffPortalNav");
 
-  // Claim Membership is public for visitors and available to signed-in non-admins.
-  claimSection.classList.toggle("hidden", azurasIsAdmin);
+  // Account creation is only for visitors.
+  createSection.classList.toggle("hidden", azurasIsSignedIn);
+  createNav.classList.toggle("hidden", azurasIsSignedIn);
+
+  // Membership is only for signed-in non-admin members.
+  claimSection.classList.toggle(
+    "hidden",
+    !azurasIsSignedIn || azurasIsAdmin
+  );
+
+  claimNav.classList.toggle(
+    "hidden",
+    !azurasIsSignedIn || azurasIsAdmin
+  );
+
+  // Staff Portal is only for admins.
   staffSection.classList.toggle("hidden", !azurasIsAdmin);
-  claimNav.classList.toggle("hidden", azurasIsAdmin);
   staffNav.classList.toggle("hidden", !azurasIsAdmin);
 }
 
 updateMembershipSections();
 
 function setSignedInView(username, isAdmin = false) {
+  azurasIsSignedIn = true;
   azurasIsAdmin = isAdmin === true;
+
   updateMembershipSections();
+
   loginForm.classList.add("hidden");
   signedInPanel.classList.remove("hidden");
   signedInName.textContent = "Signed in as " + username;
@@ -1110,8 +1175,8 @@ createAccountForm.addEventListener("submit", async (event) => {
       return;
     }
 
-    status.textContent =
-      "Account created! You can now sign in with your username and Azuras password.";
+   status.textContent =
+  "Account created! You can now sign in with your username and Azuras password.";
 
     document.getElementById("loginUsername").value = username;
     document.getElementById("signupPassword").value = "";
@@ -1128,11 +1193,16 @@ createAccountForm.addEventListener("submit", async (event) => {
 
 document.getElementById("logoutButton").addEventListener("click", async () => {
   if (azurasSupabase) await azurasSupabase.auth.signOut();
+
   azurasIsAdmin = false;
+  azurasIsSignedIn = false;
+
   updateMembershipSections();
+
   signedInPanel.classList.add("hidden");
   loginForm.classList.remove("hidden");
   document.getElementById("loginPassword").value = "";
+
   showLoginStatus("You have signed out.");
 });
 // =====================================
