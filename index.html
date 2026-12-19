@@ -703,13 +703,23 @@ function showLoginStatus(message) {
   loginStatus.textContent = message;
 }
 
-function setSignedInView(username) {
+function setSignedInView(username, isAdmin = false) {
   loginForm.classList.add("hidden");
   signedInPanel.classList.remove("hidden");
   signedInName.textContent = "Signed in as " + username;
-  loadPrivateScripts();
-}
 
+  const inbox = document.getElementById("azurasVerificationInbox");
+
+  if (inbox) {
+    inbox.style.display = isAdmin ? "block" : "none";
+  }
+
+  loadPrivateScripts();
+
+  if (isAdmin) {
+    loadVerificationInbox();
+  }
+}
 
 
 
