@@ -148,7 +148,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 </style>
 </head>
 <body>
-<header><nav><div class="logo">ELEMENTAL KNIGHTS OF AZURAS</div><div class="links"><a href="#read">Read</a><a href="#scripts">Voice lines</a><a href="#audition">Audition</a><a href="#sounds">Sounds</a><a href="#ideas">Ideas</a><a href="#messages">Messages</a><a href="#staff">Staff portal</a><a href="#member-login">Member login</a></div></nav></header>
+<header><nav><div class="logo">ELEMENTAL KNIGHTS OF AZURAS</div><div class="links"><a href="#read">Read</a><a href="#scripts">Voice lines</a><a href="#audition">Audition</a><a href="#sounds">Sounds</a><a href="#ideas">Ideas</a><a href="#messages">Messages</a><a href="#claim-membership" id="claimMembershipNav">Claim Membership</a><a href="#staff" id="staffPortalNav" class="hidden">Staff Portal</a><a href="#member-login">Member login</a></div></nav></header>
 <main>
 <section class="hero" style="border:0">
 <div class="eyebrow">The world of Elemental Knights of Azuras</div>
@@ -221,7 +221,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 <p class="notice">Submitting an idea does not guarantee it will become canon. Don't submit private information or material you don't have permission to share.</p>
 </section>
 
-<section id="staff">
+<section id="staff" class="hidden">
 <div class="eyebrow">Cast & production team</div><h2>Members area</h2>
 <p class="sub">A place for approved cast and crew to access production materials.</p>
 <div class="panel">
@@ -273,35 +273,11 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 
 
 
-<section id="member-login">
-  <div class="eyebrow">Cast & production team</div>
-  <h2>Member sign in</h2>
-  <p class="sub">Approved members can sign in with their username and password.</p>
-
+<section id="claim-membership">
+  <div class="eyebrow">Approved cast & production team</div>
+  <h2>Claim Membership</h2>
+  <p class="sub">Have an approved one-time membership claim code? Enter it below to verify your email and create your Azuras account.</p>
   <div class="panel auth-panel">
-    <form id="loginForm">
-      <label for="loginUsername">Username</label>
-      <input id="loginUsername" autocomplete="username" maxlength="30" required placeholder="Your member username">
-
-      <label for="loginPassword">Password</label>
-      <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Your password">
-
-      <button class="btn primary" type="submit" id="loginButton">Sign in</button>
-      <p class="status" id="loginStatus" role="status" aria-live="polite"></p>
-    </form>
-
-    <div id="signedInPanel" class="account-status hidden">
-      <strong id="signedInName"></strong>
-      <h3>Azuras Members Library</h3>
-      <p>Welcome to the private members area.</p>
-      <div id="scriptsList">
-        <p>Loading scripts...</p>
-      </div>
-      <button class="btn secondary" type="button" id="logoutButton">Sign out</button>
-    </div>
-
-    <hr style="margin:24px 0;border-color:var(--line)">
-
     <h3>Create your Azuras account</h3>
     <p class="sub">Approved applicants must verify their email before creating an account.</p>
 
@@ -373,6 +349,37 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
   </div>
 </section>
 
+<section id="member-login">
+  <div class="eyebrow">Cast & production team</div>
+  <h2>Member sign in</h2>
+  <p class="sub">Approved members can sign in with their username and password.</p>
+
+  <div class="panel auth-panel">
+    <form id="loginForm">
+      <label for="loginUsername">Username</label>
+      <input id="loginUsername" autocomplete="username" maxlength="30" required placeholder="Your member username">
+
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Your password">
+
+      <button class="btn primary" type="submit" id="loginButton">Sign in</button>
+      <p class="status" id="loginStatus" role="status" aria-live="polite"></p>
+    </form>
+
+    <div id="signedInPanel" class="account-status hidden">
+      <strong id="signedInName"></strong>
+      <h3>Azuras Members Library</h3>
+      <p>Welcome to the private members area.</p>
+      <div id="scriptsList">
+        <p>Loading scripts...</p>
+      </div>
+      <button class="btn secondary" type="button" id="logoutButton">Sign out</button>
+    </div>
+
+
+  </div>
+</section>
+
 <section id="messages" class="messages-tab hidden">
   <div class="eyebrow">Private production chat</div>
   <h2>Azuras Messages</h2>
@@ -425,7 +432,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
   <p id="messageStatus" class="status" role="status"></p>
 </section>
 </main>
-<footer>ELEMENTAL KNIGHTS OF AZURAS OFFICIAL<br><small>Website prototype. Audio previews work locally. Audition and idea forms do not send submissions. Supabase username sign-in is a connection scaffold; private scripts, member administration, and messaging are not enabled yet.</small></footer>
+<footer>ELEMENTAL KNIGHTS OF AZURAS OFFICIAL<br><small>Website prototype. Audio previews work locally. Audition and idea forms do not send submissions. Supabase sign-in is connected; membership sections are displayed by account role. Supabase policies and Edge Functions must enforce all private/admin permissions.</small></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 function previewAudio(inputId, boxId, playerId){
@@ -698,7 +705,26 @@ function showLoginStatus(message) {
   loginStatus.textContent = message;
 }
 
+let azurasIsAdmin = false;
+
+function updateMembershipSections() {
+  const claimSection = document.getElementById("claim-membership");
+  const staffSection = document.getElementById("staff");
+  const claimNav = document.getElementById("claimMembershipNav");
+  const staffNav = document.getElementById("staffPortalNav");
+
+  // Claim Membership is public for visitors and available to signed-in non-admins.
+  claimSection.classList.toggle("hidden", azurasIsAdmin);
+  staffSection.classList.toggle("hidden", !azurasIsAdmin);
+  claimNav.classList.toggle("hidden", azurasIsAdmin);
+  staffNav.classList.toggle("hidden", !azurasIsAdmin);
+}
+
+updateMembershipSections();
+
 function setSignedInView(username, isAdmin = false) {
+  azurasIsAdmin = isAdmin === true;
+  updateMembershipSections();
   loginForm.classList.add("hidden");
   signedInPanel.classList.remove("hidden");
   signedInName.textContent = "Signed in as " + username;
@@ -935,9 +961,8 @@ console.log("AZURAS LOGIN BUTTON WORKED");
 
 // AZURAS EMAIL VERIFICATION
 
-requestVerificationForm =
+const requestVerificationForm =
   document.getElementById("requestVerificationForm");
-
 const verifyEmailForm =
   document.getElementById("verifyEmailForm");
 
@@ -1103,6 +1128,8 @@ createAccountForm.addEventListener("submit", async (event) => {
 
 document.getElementById("logoutButton").addEventListener("click", async () => {
   if (azurasSupabase) await azurasSupabase.auth.signOut();
+  azurasIsAdmin = false;
+  updateMembershipSections();
   signedInPanel.classList.add("hidden");
   loginForm.classList.remove("hidden");
   document.getElementById("loginPassword").value = "";
@@ -1406,6 +1433,7 @@ function showMainWebsite() {
       section.classList.remove("hidden");
     }
   });
+  updateMembershipSections();
 }
 
 function showMessagesWebsite() {
