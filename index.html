@@ -251,6 +251,22 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
  </div>
 </div>
 </div>
+
+<div class="line" id="azurasVerificationInbox" style="display:none">
+  <h3>Azuras Verification Inbox</h3>
+  <p class="sub">Pending email verification requests.</p>
+
+  <button class="btn primary" type="button" id="refreshVerificationsButton">
+    Refresh inbox
+  </button>
+
+  <p class="status" id="verificationInboxStatus" role="status" aria-live="polite"></p>
+
+  <div id="verificationInboxList">
+    <p class="muted">Sign in as an administrator to view requests.</p>
+  </div>
+</div>
+
 <p class="notice">For the real version, the owner will invite or approve accounts, and scripts will be stored privately on a server. GitHub Pages alone cannot enforce membership permissions.</p>
 </section>
 
