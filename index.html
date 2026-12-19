@@ -849,6 +849,8 @@ async function loadVerificationInbox() {
     list.textContent = "Could not load verification requests.";
   }
 }
+document.getElementById("refreshVerificationsButton")
+  .addEventListener("click", loadVerificationInbox);
 async function initializeAzurasAuth() {
   if (SUPABASE_URL.includes("PASTE_") || SUPABASE_PUBLISHABLE_KEY.includes("PASTE_")) {
     showLoginStatus("The website connection still needs your Supabase Project URL and publishable key.");
