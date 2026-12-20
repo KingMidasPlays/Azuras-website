@@ -253,16 +253,29 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 <div class="notice"><strong>Prototype only — not secure yet.</strong> This demo stores its member list only in this browser. It does not create real accounts, sync across devices, or protect scripts from website visitors. Do not put real scripts, passwords, emails, or private information here until secure sign-in and private storage are connected.</div>
 <div class="line-list" style="margin-top:16px">
  <div class="line">
-  <h3>Owner tools · membership manager preview</h3>
+  <h3>Owner tools · membership manager</h3>
+
   <form id="memberForm">
-   <label for="memberName">Member display name</label>
-   <input id="memberName" maxlength="40" required placeholder="Enter a screen name">
-   <button class="btn primary" type="submit">Add as a member</button>
-   <p class="status" id="memberStatus" role="status"></p>
+    <label for="memberName">Member username</label>
+    <input
+      id="memberName"
+      maxlength="30"
+      required
+      placeholder="Enter their Azuras username"
+    >
+
+    <button class="btn primary" type="submit">
+      Add as a member
+    </button>
+
+    <p class="status" id="memberStatus" role="status" aria-live="polite"></p>
   </form>
-  <h3 style="margin-top:18px">Approved members on this device</h3>
-  <div id="memberList"><p class="muted">No members added yet.</p></div>
- </div>
+
+  <h3 style="margin-top:18px">Membership approval</h3>
+  <div id="memberList">
+    <p class="muted">Enter a username to approve an existing account.</p>
+  </div>
+</div>
  <div class="line">
   <h3>Member script library preview</h3>
   <p id="memberGateMessage">Add a display name above, then use the preview below to see how the member area will look.</p>
@@ -632,33 +645,81 @@ document.getElementById('ideaForm').addEventListener('submit', async e => {
 
 
 // Local-only membership manager demonstration. This is not authentication or access security.
-const memberForm=document.getElementById('memberForm');
-const memberName=document.getElementById('memberName');
-const memberList=document.getElementById('memberList');
-const memberStatus=document.getElementById('memberStatus');
-const memberGateMessage=document.getElementById('memberGateMessage');
-const memberScriptPreview=document.getElementById('memberScriptPreview');
-let demoMembers=[];
-function renderDemoMembers(){
- memberList.replaceChildren();
- if(!demoMembers.length){const p=document.createElement('p');p.className='muted';p.textContent='No members added yet.';memberList.append(p);memberGateMessage.textContent='No demo members have been added.';memberScriptPreview.style.display='none';return;}
- demoMembers.forEach((name,index)=>{
-  const row=document.createElement('div');row.className='line';
-  const label=document.createElement('strong');label.textContent=name;
-  const remove=document.createElement('button');remove.type='button';remove.className='btn secondary';remove.textContent='Remove';remove.addEventListener('click',()=>{demoMembers.splice(index,1);renderDemoMembers();});
-  row.append(label,document.createTextNode(' '),remove);memberList.append(row);
- });
- memberGateMessage.textContent='Demo member access is enabled in this browser only.';
- memberScriptPreview.style.display='block';
-}
-memberForm.addEventListener('submit',event=>{
- event.preventDefault();
- const name=memberName.value.trim();
- if(!name)return;
- if(demoMembers.some(existing=>existing.toLowerCase()===name.toLowerCase())){
-  memberStatus.style.display='block';memberStatus.textContent='That display name is already in this demo list.';return;
- }
- demoMembers.push(name);memberName.value='';memberStatus.style.display='block';memberStatus.textContent='Added to this browser’s demo member list.';renderDemoMembers();
+// REAL SUPABASE MEMBERSHIP APPROVAL
+const memberForm = document.getElementById("memberForm");
+const memberName = document.getElementById("memberName");
+const memberList = document.getElementById("memberList");
+const memberStatus = document.getElementById("memberStatus");
+
+memberForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const username = memberName.value.trim();
+
+  memberStatus.style.display = "block";
+  memberStatus.style.color = "var(--gold)";
+
+  if (!azurasSupabase) {
+    memberStatus.textContent = "Supabase is not connected. Refresh and try again.";
+    return;
+  }
+
+  if (!azurasIsAdmin) {
+    memberStatus.textContent = "Administrator access required.";
+    return;
+  }
+
+  if (!username) {
+    memberStatus.textContent = "Enter a username.";
+    return;
+  }
+
+  const button = memberForm.querySelector('button[type="submit"]');
+
+  button.disabled = true;
+  button.textContent = "Approving...";
+  memberStatus.textContent = "Updating membership...";
+
+  try {
+    const { data, error } = await azurasSupabase.functions.invoke(
+      "azuras-membership",
+      {
+        body: {
+          action: "approve_member",
+          username
+        }
+      }
+    );
+
+    if (error || !data?.success) {
+      throw new Error(
+        data?.error || error?.message || "Could not approve this member."
+      );
+    }
+
+    memberStatus.textContent = data.message;
+    memberStatus.style.color = "var(--gold)";
+
+    memberList.replaceChildren();
+
+    const approved = document.createElement("p");
+    approved.className = "muted";
+    approved.textContent = username + " is now an approved member.";
+
+    memberList.appendChild(approved);
+
+    memberName.value = "";
+
+  } catch (error) {
+    console.error("MEMBER APPROVAL ERROR:", error);
+
+    memberStatus.textContent = error.message;
+    memberStatus.style.color = "#ff8585";
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Add as a member";
+  }
 });
 renderDemoMembers();
 
