@@ -403,7 +403,34 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 
       <button class="btn primary" type="submit" id="loginButton">Sign in</button>
       <p class="status" id="loginStatus" role="status" aria-live="polite"></p>
+      <button class="btn secondary" type="button" id="forgotPasswordButton">Forgot password?</button>
     </form>
+
+    <div id="resetPanel" class="hidden">
+      <h3>Reset your password</h3>
+      <p class="sub">Enter your username and the email you signed up with, and we'll email you a code.</p>
+      <form id="requestResetForm">
+        <label for="resetUsername">Username</label>
+        <input id="resetUsername" autocomplete="username" maxlength="30" required placeholder="Your member username">
+        <label for="resetEmail">Your email address</label>
+        <input id="resetEmail" type="email" autocomplete="email" maxlength="254" required placeholder="The email you signed up with">
+        <button class="btn primary" type="submit" id="requestResetButton">Email me a code</button>
+        <p class="status" id="requestResetStatus" role="status" aria-live="polite"></p>
+      </form>
+
+      <form id="resetPasswordForm" class="hidden">
+        <label for="resetCode">Eight-digit code</label>
+        <input id="resetCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000">
+        <label for="resetPassword">New password</label>
+        <input id="resetPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password" required placeholder="At least 8 characters">
+        <label for="resetPasswordAgain">New password again</label>
+        <input id="resetPasswordAgain" type="password" minlength="8" maxlength="72" autocomplete="new-password" required placeholder="Type it once more">
+        <button class="btn primary" type="submit" id="resetPasswordButton">Change password</button>
+        <p class="status" id="resetPasswordStatus" role="status" aria-live="polite"></p>
+      </form>
+
+      <button class="btn secondary" type="button" id="cancelResetButton">Back to sign in</button>
+    </div>
 
     <div id="signedInPanel" class="account-status hidden">
       <strong id="signedInName"></strong>
@@ -1221,7 +1248,8 @@ function setSignedInView(username, isAdmin = false, isApproved = false) {
 
   updateMembershipSections();
 
-  loginForm.classList.add("hidden");
+  clearResetForms();
+  showResetPanel(false);
   signedInPanel.classList.remove("hidden");
   signedInName.textContent = "Signed in as " + username;
 
@@ -1499,6 +1527,124 @@ setSignedInView(
   }
 });
     
+// FORGOT PASSWORD
+const resetPanel = document.getElementById("resetPanel");
+const requestResetForm = document.getElementById("requestResetForm");
+const resetPasswordForm = document.getElementById("resetPasswordForm");
+const requestResetStatus = document.getElementById("requestResetStatus");
+const resetPasswordStatus = document.getElementById("resetPasswordStatus");
+const resetUsername = document.getElementById("resetUsername");
+const resetEmail = document.getElementById("resetEmail");
+
+function showResetPanel(show) {
+  resetPanel.classList.toggle("hidden", !show);
+  loginForm.classList.toggle("hidden", show || azurasIsSignedIn);
+}
+
+function clearResetForms() {
+  requestResetForm.reset();
+  resetPasswordForm.reset();
+  resetPasswordForm.classList.add("hidden");
+  requestResetStatus.textContent = "";
+  resetPasswordStatus.textContent = "";
+}
+
+document.getElementById("forgotPasswordButton").addEventListener("click", () => {
+  if (!resetUsername.value) {
+    resetUsername.value = document.getElementById("loginUsername").value.trim();
+  }
+  showLoginStatus("");
+  showResetPanel(true);
+  (resetUsername.value ? resetEmail : resetUsername).focus();
+});
+
+document.getElementById("cancelResetButton").addEventListener("click", () => {
+  clearResetForms();
+  showResetPanel(false);
+});
+
+async function callPasswordReset(body, status, button, waiting) {
+  if (!azurasSupabase) {
+    status.textContent = "Supabase is not connected. Please refresh.";
+    return null;
+  }
+
+  button.disabled = true;
+  status.textContent = waiting;
+
+  try {
+    const { data, error } = await azurasSupabase.functions.invoke("azuras-membership", {
+      body: {
+        ...body,
+        username: resetUsername.value.trim(),
+        email: resetEmail.value.trim()
+      }
+    });
+
+    if (error || !data?.success) {
+      status.textContent = await getFunctionError(
+        data, error, "Something went wrong. Please try again."
+      );
+      return null;
+    }
+
+    status.textContent = data.message;
+    return data;
+  } catch (error) {
+    console.error("PASSWORD RESET ERROR:", error);
+    status.textContent = "Could not reach the Azuras server. Please try again later.";
+    return null;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+requestResetForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const sent = await callPasswordReset(
+    { action: "request_password_reset" },
+    requestResetStatus,
+    document.getElementById("requestResetButton"),
+    "Requesting a code..."
+  );
+
+  if (sent) {
+    resetPasswordStatus.textContent = "";
+    resetPasswordForm.classList.remove("hidden");
+  }
+});
+
+resetPasswordForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const password = document.getElementById("resetPassword").value;
+
+  if (password !== document.getElementById("resetPasswordAgain").value) {
+    resetPasswordStatus.textContent = "The two passwords do not match.";
+    return;
+  }
+
+  const changed = await callPasswordReset(
+    {
+      action: "reset_password",
+      code: document.getElementById("resetCode").value.trim(),
+      password
+    },
+    resetPasswordStatus,
+    document.getElementById("resetPasswordButton"),
+    "Changing your password..."
+  );
+
+  if (!changed) return;
+
+  document.getElementById("loginUsername").value = resetUsername.value.trim();
+  document.getElementById("loginPassword").value = "";
+  clearResetForms();
+  showResetPanel(false);
+  showLoginStatus(changed.message);
+});
+
 // AZURAS EMAIL VERIFICATION
 
 const requestVerificationForm =
