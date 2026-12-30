@@ -274,6 +274,9 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
     <button class="btn primary" type="submit" id="scriptButton">Upload script</button>
     <p class="status" id="scriptStatus" role="status" aria-live="polite"></p>
   </form>
+  <h3 style="margin-top:18px">Current scripts</h3>
+  <p class="status" id="removeScriptStatus" role="status" aria-live="polite"></p>
+  <div id="staffScriptList" class="line-list"></div>
 </div>
 
 <div class="panel" style="margin:16px 0">
@@ -843,6 +846,8 @@ const scriptButton = document.getElementById("scriptButton");
 const scriptStatus = document.getElementById("scriptStatus");
 const scriptFileTypes = ["txt", "pdf", "doc", "docx", "rtf", "md"];
 const scriptSizeLimit = 25 * 1024 * 1024;
+const staffScriptList = document.getElementById("staffScriptList");
+const removeScriptStatus = document.getElementById("removeScriptStatus");
 let libraryScripts = [];
 
 function showScriptStatus(message, isError = false) {
@@ -858,7 +863,101 @@ function showScriptTargets(scripts) {
     scriptTarget.add(new Option("Replace: " + script.title, script.id))
   );
   scriptTarget.value = scripts.some(script => script.id === selected) ? selected : "";
+  // The script being replaced is gone, so do not keep its title in the form.
+  if (selected && !scriptTarget.value) scriptTitle.value = "";
   updateScriptButton();
+  showStaffScripts(scripts);
+}
+
+function showStaffScripts(scripts) {
+  staffScriptList.replaceChildren();
+
+  if (!scripts.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No scripts uploaded yet.";
+    staffScriptList.appendChild(empty);
+    return;
+  }
+
+  for (const script of scripts) {
+    const item = document.createElement("div");
+    item.className = "line";
+
+    const title = document.createElement("h4");
+    title.textContent = script.title;
+    title.style.overflowWrap = "anywhere";
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn secondary";
+    button.textContent = "Remove";
+    button.setAttribute("aria-label", "Remove " + script.title);
+    button.addEventListener("click", () => removeScript(script, button));
+
+    item.append(title, button);
+    staffScriptList.appendChild(item);
+  }
+}
+
+function showRemoveStatus(message, isError = false) {
+  removeScriptStatus.textContent = message;
+  removeScriptStatus.style.color = isError ? "#ff8585" : "var(--gold)";
+}
+
+async function removeScript(script, button) {
+  if (scriptButton.disabled) {
+    showRemoveStatus("Please wait for the upload to finish.", true);
+    return;
+  }
+
+  if (!confirm(
+    'Remove "' + script.title + '"?\n\n' +
+    "This permanently deletes the file, and members will no longer be able to open it. It cannot be undone."
+  )) return;
+
+  button.disabled = true;
+  scriptButton.disabled = true;
+  showRemoveStatus("Removing...");
+
+  try {
+    // Matching the file too stops this from removing a newer replacement.
+    const { data: removed, error } = await azurasSupabase
+      .from("scripts")
+      .delete()
+      .eq("id", script.id)
+      .eq("storage_path", script.storage_path)
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!removed) {
+      throw new Error("It was already changed or removed. The list has been refreshed.");
+    }
+
+    const { data: files, error: fileError } = await azurasSupabase.storage
+      .from("Private-scripts")
+      .remove([script.storage_path]);
+
+    if (!azurasIsAdmin) return;
+
+    if (fileError || !files?.length) {
+      console.error("REMOVE SCRIPT FILE ERROR:", fileError);
+      showRemoveStatus(
+        "Taken off the list: " + script.title + ". The file itself could not be deleted from storage.", true
+      );
+    } else {
+      showRemoveStatus("Removed: " + script.title + ".");
+    }
+  } catch (error) {
+    console.error("REMOVE SCRIPT ERROR:", error);
+    if (azurasIsAdmin) showRemoveStatus("Could not remove the script: " + error.message, true);
+  } finally {
+    button.disabled = false;
+    scriptButton.disabled = false;
+  }
+
+  if (azurasIsAdmin) await loadPrivateScripts();
 }
 
 function updateScriptButton() {
@@ -1813,8 +1912,10 @@ function showSignedOutView() {
     document.getElementById(id).replaceChildren();
   }
   showScriptTargets([]);
+  staffScriptList.replaceChildren();
   resetScriptForm();
   showScriptStatus("");
+  showRemoveStatus("");
   clearReviewList();
   reviewItems = {};
   reviewTabs.forEach(tab => { tab.textContent = reviewKinds[tab.dataset.kind].label; });
