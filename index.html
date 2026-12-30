@@ -128,7 +128,7 @@ h1{font-size:clamp(3.2rem,8vw,6.4rem);line-height:.94;letter-spacing:-.06em;marg
 h2{font-size:2rem;line-height:1.1;margin:0 0 10px}h3{margin:8px 0}.lead{font-size:1.15rem;color:var(--muted);max-width:690px}
 .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:25px}.btn{display:inline-block;padding:12px 18px;border-radius:10px;border:0;font-weight:850;text-decoration:none;cursor:pointer;font:inherit;font-weight:800}
 .primary{background:var(--gold);color:#191321}.secondary{border:1px solid #5c5478;color:var(--text);background:transparent}
-section{padding:55px 0;border-top:1px solid var(--line)}.sub{color:var(--muted);margin:0 0 25px}
+section{scroll-margin-top:30px;padding:55px 0;border-top:1px solid var(--line)}.sub{color:var(--muted);margin:0 0 25px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card,.panel{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:15px;padding:21px}.card p{color:var(--muted);margin:0}.symbol{font-size:1.8rem}
 .reading{display:grid;grid-template-columns:1fr 1fr;gap:15px}.reading article{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}.reading p{color:var(--muted);margin-bottom:0}
 .tag{display:inline-block;border:1px solid #51486e;color:#d4c8ff;border-radius:99px;padding:2px 9px;font-size:.75rem;margin-bottom:7px}
@@ -144,7 +144,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 .auth-row .btn{flex:1}
 .account-status{padding:12px;border-radius:9px;background:#10101a;border:1px solid var(--line);margin-top:12px;color:var(--muted)}
 .hidden{display:none!important}
-@media(max-width:760px){.grid,.reading{grid-template-columns:1fr}nav{align-items:flex-start;flex-direction:column}nav .links{gap:12px}.hero{min-height:430px}}
+@media(max-width:760px){.grid,.reading{grid-template-columns:1fr}nav{align-items:flex-start;flex-direction:column}nav .links{gap:12px}.hero{min-height:430px}section{scroll-margin-top:70px}}
 </style>
 </head>
 <body>
@@ -159,7 +159,6 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
       <a href="#ideas">Ideas</a>
       <a href="#messages">Messages</a>
       <a href="#create-account" id="createAccountNav">Create Account</a>
-      <a href="#claim-membership" id="claimMembershipNav" class="hidden">Claim Membership</a>
       <a href="#staff" id="staffPortalNav" class="hidden">Staff Portal</a>
       <a href="#member-login">Member login</a>
     </div>
@@ -202,28 +201,28 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 </section>
 
 <section id="audition">
-<div class="eyebrow">Your performance</div><h2>Submit a voice audition</h2><p class="sub">Choose a role, record a line, and preview your audio before sharing it with the project team.</p>
+<div class="eyebrow">Your performance</div><h2>Submit a voice audition</h2><p class="sub">Choose a role, record a line, preview your audio, then submit it to the project team.</p>
 <div class="panel">
 <form id="voiceForm">
-<label for="performer">Screen name</label><input id="performer" required maxlength="50" placeholder="Name or alias">
+<label for="performer">Screen name</label><input id="performer" required maxlength="40" placeholder="Name or alias">
 <label for="character">Character / role</label><input id="character" required maxlength="80" placeholder="Character name or open to any role">
 <label for="voiceLine">What line are you performing?</label><textarea id="voiceLine" maxlength="1000" placeholder="Paste the line you're reading…"></textarea>
 <label for="voiceFile">Upload your voice recording</label><input id="voiceFile" type="file" accept="audio/*">
 <div id="voicePreview" class="preview"><strong>Audio preview</strong><audio id="voicePlayer" controls></audio></div>
-<button class="btn primary" type="submit">Prepare audition</button><p class="status" id="voiceStatus" role="status"></p>
+<button class="btn primary" type="submit">Submit audition</button><p class="status" id="voiceStatus" role="status"></p>
 </form>
 </div>
 <p class="notice"><strong>Safety:</strong> Have a parent or guardian review and manage auditions and any contact with people you don't know. Don't include your phone number, home address, school, private email, or other personal details.</p>
 </section>
 
 <section id="sounds">
-<div class="eyebrow">Sound library</div><h2>Share a sound or sound effect</h2><p class="sub">Upload a sound effect or audio idea and listen to it in this page.</p>
+<div class="eyebrow">Sound library</div><h2>Share a sound or sound effect</h2><p class="sub">Upload a sound effect or audio idea for the project team to review.</p>
 <div class="panel">
 <form id="soundForm">
 <label for="soundName">Sound name</label><input id="soundName" required maxlength="80" placeholder="For example: Dragon roar concept">
 <label for="soundType">Sound category</label><select id="soundType"><option>Creature / dragon</option><option>Magic / elemental power</option><option>Weapon / combat effect</option><option>Environment / ambience</option><option>Music idea</option><option>Other</option></select>
 <label for="soundFile">Choose an audio file</label><input id="soundFile" type="file" accept="audio/*">
-<button class="btn primary" type="submit">Add sound preview</button>
+<button class="btn primary" type="submit">Submit sound</button>
 <p class="status" id="soundStatus" role="status"></p>
 </form>
 <div id="soundList" class="line-list" style="margin-top:16px"></div>
@@ -238,7 +237,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 <label for="ideaType">Idea type</label><select id="ideaType"><option>Character</option><option>Creature</option><option>Location</option><option>Worldbuilding</option><option>Episode / story idea</option><option>Other</option></select>
 <label for="ideaTitle">Idea title</label><input id="ideaTitle" required maxlength="90">
 <label for="ideaDescription">Description</label><textarea id="ideaDescription" required maxlength="1200" placeholder="Describe your idea…"></textarea>
-<button class="btn primary" type="submit">Prepare idea submission</button><p class="status" id="ideaStatus" role="status"></p>
+<button class="btn primary" type="submit">Submit idea</button><p class="status" id="ideaStatus" role="status"></p>
 </form>
 </div>
 <p class="notice">Submitting an idea does not guarantee it will become canon. Don't submit private information or material you don't have permission to share.</p>
@@ -248,49 +247,21 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 <div class="eyebrow">Cast & production team</div><h2>Members area</h2>
 <p class="sub">A place for approved cast and crew to access production materials.</p>
 <div class="panel">
-<h3>Member access preview</h3>
-<p>In the finished system, you will be able to approve members, remove access, and choose which scripts each member can see.</p>
-<div class="notice"><strong>Prototype only — not secure yet.</strong> This demo stores its member list only in this browser. It does not create real accounts, sync across devices, or protect scripts from website visitors. Do not put real scripts, passwords, emails, or private information here until secure sign-in and private storage are connected.</div>
-<div class="line-list" style="margin-top:16px">
- <div class="line">
-  <h3>Owner tools · membership manager</h3>
-
-  <form id="memberForm">
-    <label for="memberName">Member username</label>
-    <input
-      id="memberName"
-      maxlength="30"
-      required
-      placeholder="Enter their Azuras username"
-    >
-
-    <button class="btn primary" type="submit">
-      Add as a member
-    </button>
-
-    <p class="status" id="memberStatus" role="status" aria-live="polite"></p>
-  </form>
-
-  <h3 style="margin-top:18px">Membership approval</h3>
-  <div id="memberList">
-    <p class="muted">Enter a username to approve an existing account.</p>
-  </div>
-</div>
- <div class="line">
-  <h3>Member script library preview</h3>
-  <p id="memberGateMessage">Add a display name above, then use the preview below to see how the member area will look.</p>
-  <div id="memberScriptPreview" style="display:none">
-   <p><strong>Welcome to the member area preview.</strong></p>
-   <p>When secure access is connected, approved members will see the episode scripts assigned to them here.</p>
-   <p class="muted">No actual scripts are stored in this demo.</p>
-  </div>
- </div>
-</div>
+<h3>Membership manager</h3>
+<p class="sub">Approve an account to give it access to the private library and messages. Revoking access keeps the account.</p>
+<form id="memberForm">
+  <label for="memberName">Member username</label>
+  <input id="memberName" maxlength="30" required placeholder="Enter their Azuras username">
+  <button class="btn primary" type="submit">Approve member</button>
+  <p class="status" id="memberStatus" role="status" aria-live="polite"></p>
+</form>
+<h3 style="margin-top:18px">All accounts</h3>
+<div id="memberList" class="line-list"><p class="muted">Loading accounts...</p></div>
 </div>
 
 <div class="line" id="azurasVerificationInbox" style="display:none">
   <h3>Azuras Verification Inbox</h3>
-  <p class="sub">Pending email verification requests.</p>
+  <p class="sub">Codes that still need to be sent by hand.</p>
 
   <button class="btn primary" type="button" id="refreshVerificationsButton">
     Refresh inbox
@@ -303,7 +274,6 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
   </div>
 </div>
 
-<p class="notice">For the real version, the owner will invite or approve accounts, and scripts will be stored privately on a server. GitHub Pages alone cannot enforce membership permissions.</p>
 </section>
 
 
@@ -312,16 +282,16 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 <section id="create-account">
   <div class="eyebrow">Join the production team</div>
   <h2>Create Your Azuras Account</h2>
-    <p class="sub">Create your Azuras account first, then claim your approved membership separately.</p>
+    <p class="sub">Create your account, then the Azuras owner will review it and approve your membership.</p>
   <div class="panel auth-panel">
     <h3>Create your Azuras account</h3>
-    <p class="sub">Approved applicants must verify their email before creating an account.</p>
+    <p class="sub">Verify your email first, then choose a password.</p>
 
     <form id="requestVerificationForm">
       <label for="signupEmail">Your email address</label>
       <input id="signupEmail" type="email" autocomplete="email" required placeholder="Your email">
 
-      <label for="signupUsername">Your approved Azuras username</label>
+      <label for="signupUsername">Choose your Azuras username</label>
       <input id="signupUsername" maxlength="30" required placeholder="Your username">
 
       <button class="btn primary" type="submit" id="requestVerificationButton">
@@ -334,7 +304,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 
     <form id="verifyEmailForm">
       <h3>Verify your email</h3>
-      <p class="sub">Enter the six-digit code emailed to you by the Azuras project owner.</p>
+      <p class="sub">Enter the six-digit code you receive. Check your spam folder too.</p>
 
       <label for="signupVerificationCode">Six-digit verification code</label>
       <input
@@ -381,47 +351,10 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
     </p>
   </div>
 </section>
-<section id="claim-membership" class="hidden">
-  <div class="eyebrow">Cast & production team</div>
-  <h2>Claim Your Membership</h2>
-
-  <p class="sub">
-    Already have an approved membership application?
-    Enter the one-time claim code provided by the Azuras admin team.
-  </p>
-
-  <div class="panel auth-panel">
-    <h3>Activate your membership</h3>
-
-    <form id="claimMembershipForm">
-      <label for="membershipClaimCode">
-        One-time membership claim code
-      </label>
-
-      <input
-        id="membershipClaimCode"
-        type="text"
-        placeholder="Enter your membership claim code"
-        autocomplete="off"
-        required
-      >
-
-      <button class="btn primary" type="submit" id="claimMembershipButton">
-        Claim Membership
-      </button>
-
-      <p
-        id="claimMembershipStatus"
-        class="sub"
-        aria-live="polite"
-      ></p>
-    </form>
-  </div>
-</section>
 <section id="member-login">
   <div class="eyebrow">Cast & production team</div>
   <h2>Member sign in</h2>
-  <p class="sub">Approved members can sign in with their username and password.</p>
+  <p class="sub">Sign in with your Azuras username and password.</p>
 
   <div class="panel auth-panel">
     <form id="loginForm">
@@ -501,7 +434,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
   <p id="messageStatus" class="status" role="status"></p>
 </section>
 </main>
-<footer>ELEMENTAL KNIGHTS OF AZURAS OFFICIAL<br><small>Website prototype. Audio previews work locally. Audition and idea forms do not send submissions. Supabase sign-in is connected; membership sections are displayed by account role. Supabase policies and Edge Functions must enforce all private/admin permissions.</small></footer>
+<footer>ELEMENTAL KNIGHTS OF AZURAS OFFICIAL<br><small>The official home of Elemental Knights of Azuras.</small></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 function previewAudio(inputId, boxId, playerId){
@@ -609,7 +542,7 @@ document.getElementById("voiceForm").addEventListener("submit", async event => {
 
   } finally {
     submitButton.disabled = false;
-    submitButton.textContent = "Prepare audition";
+    submitButton.textContent = "Submit audition";
   }
 });
 
@@ -620,6 +553,12 @@ document.getElementById('ideaForm').addEventListener('submit', async e => {
   const form = e.currentTarget;
 
   s.style.display = 'block';
+
+  if (['ideaName', 'ideaTitle', 'ideaDescription'].some(id => !document.getElementById(id).value.trim())) {
+    s.textContent = 'Please fill in your screen name, idea title, and description.';
+    return;
+  }
+
   s.textContent = 'Submitting your idea...';
 
   try {
@@ -644,85 +583,113 @@ document.getElementById('ideaForm').addEventListener('submit', async e => {
 });
 
 
-// Local-only membership manager demonstration. This is not authentication or access security.
 // REAL SUPABASE MEMBERSHIP APPROVAL
 const memberForm = document.getElementById("memberForm");
 const memberName = document.getElementById("memberName");
 const memberList = document.getElementById("memberList");
 const memberStatus = document.getElementById("memberStatus");
 
-memberForm.addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const username = memberName.value.trim();
-
+function showMemberStatus(message, isError = false) {
   memberStatus.style.display = "block";
-  memberStatus.style.color = "var(--gold)";
+  memberStatus.style.color = isError ? "#ff8585" : "var(--gold)";
+  memberStatus.textContent = message;
+}
 
-  if (!azurasSupabase) {
-    memberStatus.textContent = "Supabase is not connected. Refresh and try again.";
-    return;
+async function callMembership(body, fallback) {
+  const { data, error } = await azurasSupabase.functions.invoke(
+    "azuras-membership",
+    { body }
+  );
+
+  if (error || !data?.success) {
+    throw new Error(await getFunctionError(data, error, fallback));
   }
 
-  if (!azurasIsAdmin) {
-    memberStatus.textContent = "Administrator access required.";
+  return data;
+}
+
+// Approve or revoke, and only report success if the saved record proves it.
+async function changeMembership(username, approve, button) {
+  if (!azurasSupabase || !azurasIsAdmin) {
+    showMemberStatus("Administrator access required.", true);
     return;
   }
-
-  if (!username) {
-    memberStatus.textContent = "Enter a username.";
-    return;
-  }
-
-  const button = memberForm.querySelector('button[type="submit"]');
 
   button.disabled = true;
-  button.textContent = "Approving...";
-  memberStatus.textContent = "Updating membership...";
+  showMemberStatus("Updating membership...");
 
   try {
-    const { data, error } = await azurasSupabase.functions.invoke(
-      "azuras-membership",
-      {
-        body: {
-          action: "approve_member",
-          username
-        }
-      }
+    const { member } = await callMembership(
+      { action: approve ? "approve_member" : "revoke_member", username },
+      "Could not update this member."
     );
 
-    if (error || !data?.success) {
-      throw new Error(
-        data?.error || error?.message || "Could not approve this member."
-      );
+    if (!member || member.is_approved !== approve) {
+      throw new Error("The server did not confirm the change. Do not assume it saved.");
     }
 
-    memberStatus.textContent = data.message;
-    memberStatus.style.color = "var(--gold)";
-
-    memberList.replaceChildren();
-
-    const approved = document.createElement("p");
-    approved.className = "muted";
-    approved.textContent = username + " is now an approved member.";
-
-    memberList.appendChild(approved);
-
+    showMemberStatus(
+      member.username + (approve ? " is now approved. They may need to refresh the page." : " no longer has member access.")
+    );
     memberName.value = "";
-
+    await loadMemberList();
   } catch (error) {
-    console.error("MEMBER APPROVAL ERROR:", error);
-
-    memberStatus.textContent = error.message;
-    memberStatus.style.color = "#ff8585";
-
+    console.error("MEMBERSHIP UPDATE ERROR:", error);
+    showMemberStatus(error.message, true);
   } finally {
     button.disabled = false;
-    button.textContent = "Add as a member";
   }
-});
-renderDemoMembers();
+}
 
+async function loadMemberList() {
+  try {
+    const { members } = await callMembership(
+      { action: "list_members" }, "Could not load accounts."
+    );
+
+    if (!azurasIsAdmin) return;
+    memberList.replaceChildren();
+
+    for (const member of members) {
+      const item = document.createElement("div");
+      item.className = "line";
+
+      const name = document.createElement("strong");
+      name.textContent = member.username;
+
+      const state = document.createElement("p");
+      state.textContent = member.is_admin
+        ? "Administrator"
+        : member.is_approved ? "Approved member" : "Waiting for approval";
+
+      item.append(name, state);
+
+      if (!member.is_admin) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn secondary";
+        button.textContent = member.is_approved ? "Revoke access" : "Approve";
+        button.addEventListener("click", () => {
+          if (member.is_approved && !confirm("Remove member access for " + member.username + "?")) return;
+          changeMembership(member.username, !member.is_approved, button);
+        });
+        item.appendChild(button);
+      }
+
+      memberList.appendChild(item);
+    }
+  } catch (error) {
+    console.error("MEMBER LIST ERROR:", error);
+    memberList.textContent = error.message;
+  }
+}
+
+memberForm.addEventListener("submit", event => {
+  event.preventDefault();
+  changeMembership(
+    memberName.value.trim(), true, memberForm.querySelector('button[type="submit"]')
+  );
+});
 
 document.getElementById('soundForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -804,7 +771,6 @@ document.getElementById('soundForm').addEventListener('submit', async e => {
 
 
 // Supabase member sign-in integration.
-// Replace BOTH placeholders below with your own Supabase Project URL and publishable key.
 // Never put a service-role/secret key in this file.
 const SUPABASE_URL = "https://aijuprjjrexbahnjkepj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_D3X7Y5Zn_q-X9ASXRhS3ZQ_poifPucY";
@@ -822,30 +788,35 @@ function showLoginStatus(message) {
   loginStatus.textContent = message;
 }
 
+// Supabase hides the server's message inside error.context when a function fails.
+async function getFunctionError(data, error, fallback) {
+  if (data?.error) return data.error;
+  if (error?.name === "FunctionsFetchError") {
+    return "Could not reach the Azuras server. Please try again later.";
+  }
+  try {
+    const body = await error.context.json();
+    if (body?.error) return body.error;
+  } catch {
+    // The server did not send a readable message.
+  }
+  return fallback;
+}
+
 let azurasIsAdmin = false;
 let azurasIsSignedIn = false;
 let azurasIsApproved = false;
 
 function updateMembershipSections() {
   const createSection = document.getElementById("create-account");
-  const claimSection = document.getElementById("claim-membership");
   const staffSection = document.getElementById("staff");
 
   const createNav = document.getElementById("createAccountNav");
-  const claimNav = document.getElementById("claimMembershipNav");
   const staffNav = document.getElementById("staffPortalNav");
 
   // Visitors can create accounts.
   createSection.classList.toggle("hidden", azurasIsSignedIn);
   createNav.classList.toggle("hidden", azurasIsSignedIn);
-
-  // Only signed-in, unapproved members need to claim membership.
-  const needsMembership = azurasIsSignedIn &&
-    !azurasIsApproved &&
-    !azurasIsAdmin;
-
-  claimSection.classList.toggle("hidden", !needsMembership);
-  claimNav.classList.toggle("hidden", !needsMembership);
 
   // Only admins can access Staff Portal.
   staffSection.classList.toggle("hidden", !azurasIsAdmin);
@@ -875,11 +846,12 @@ function setSignedInView(username, isAdmin = false, isApproved = false) {
     loadPrivateScripts();
   } else {
     document.getElementById("scriptsList").textContent =
-      "Claim your membership to access private scripts.";
+      "Your account is waiting for approval. Private scripts and Messages unlock once the Azuras owner approves you. After that, refresh this page.";
   }
 
   if (azurasIsAdmin) {
     loadVerificationInbox();
+    loadMemberList();
   }
 }
 
@@ -895,6 +867,7 @@ async function loadPrivateScripts() {
       .select("id,title,storage_path")
       .order("created_at", { ascending: false });
 
+    if (!azurasIsSignedIn) return;
     if (error) throw error;
 
     if (!scripts || scripts.length === 0) {
@@ -927,7 +900,10 @@ async function loadPrivateScripts() {
           const url = URL.createObjectURL(data);
           const link = document.createElement("a");
           link.href = url;
-          link.download = script.title;
+          const fileType = (script.storage_path.match(/\.[a-z0-9]+$/i) || [""])[0];
+          link.download = script.title.toLowerCase().endsWith(fileType.toLowerCase())
+            ? script.title
+            : script.title + fileType;
           document.body.appendChild(link);
           link.click();
           link.remove();
@@ -957,14 +933,6 @@ async function loadVerificationInbox() {
   status.textContent = "";
 
  try {
-  const { data: { session } } = await azurasSupabase.auth.getSession();
-
-  console.log("ADMIN SESSION CHECK:", {
-    hasSession: !!session,
-    hasAccessToken: !!session?.access_token,
-    userId: session?.user?.id
-  });
-
   const { data, error } = await azurasSupabase.functions.invoke(
       "azuras-membership",
       {
@@ -973,13 +941,14 @@ async function loadVerificationInbox() {
     );
 
     if (error || !data?.success) {
-      throw new Error(data?.error || error?.message || "Could not load inbox.");
+      throw new Error(await getFunctionError(data, error, "Could not load inbox."));
     }
 
+    if (!azurasIsAdmin) return;
     list.replaceChildren();
 
     if (!data.verifications.length) {
-      list.textContent = "No pending verification requests.";
+      list.textContent = "No codes need sending.";
       return;
     }
 
@@ -1037,26 +1006,43 @@ async function initializeAzurasAuth() {
     SUPABASE_PUBLISHABLE_KEY
   );
 
-  const { data: { session } } = await azurasSupabase.auth.getSession();
+  // Also covers signing out in another tab and expired sign-ins.
+  azurasSupabase.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT" && azurasIsSignedIn) showSignedOutView();
+  });
 
-  if (session) {
-    const { data: profile } = await azurasSupabase
+  try {
+    const { data: { session }, error: sessionError } =
+      await azurasSupabase.auth.getSession();
+
+    if (sessionError) throw sessionError;
+    if (!session) return;
+
+    const { data: profile, error: profileError } = await azurasSupabase
       .from("members")
       .select("username,is_approved,is_admin")
       .eq("id", session.user.id)
       .maybeSingle();
 
-        if (profile) {
-        setSignedInView(
-        profile.username,
-        profile.is_admin === true,
-        profile.is_approved === true
-      );
+    if (profileError) throw profileError;
+
+    if (!profile) {
+      await azurasSupabase.auth.signOut({ scope: "local" });
+      showLoginStatus("Could not find your Azuras member account. Please sign in again.");
+      return;
     }
+
+    setSignedInView(
+      profile.username,
+      profile.is_admin === true,
+      profile.is_approved === true
+    );
+  } catch (error) {
+    console.error("SESSION RESTORE ERROR:", error);
+    showLoginStatus("Could not restore your sign-in. Refresh the page or sign in again.");
   }
 }
 loginForm.addEventListener("submit", async (event) => {
-console.log("AZURAS LOGIN BUTTON WORKED");
   event.preventDefault();
   if (!azurasSupabase) {
     showLoginStatus("The Supabase connection is not configured yet.");
@@ -1075,7 +1061,9 @@ console.log("AZURAS LOGIN BUTTON WORKED");
     });
 
     if (error || !data || !data.access_token || !data.refresh_token) {
-      showLoginStatus((data && data.error) || "Sign-in failed. Check your username and password.");
+      showLoginStatus(await getFunctionError(
+        data, error, "Sign-in failed. Check your username and password."
+      ));
       return;
     }
 
@@ -1102,6 +1090,7 @@ if (profileError || !profile) {
 }
 
 showLoginStatus("Signed in successfully.");
+document.getElementById("loginPassword").value = "";
 
 setSignedInView(
   profile.username,
@@ -1159,12 +1148,11 @@ requestVerificationForm.addEventListener("submit", async (event) => {
 
     if (error || !data?.success) {
       status.textContent =
-        data?.error || error?.message || "Could not request a code.";
+        await getFunctionError(data, error, "Could not request a code.");
       return;
     }
 
-    status.textContent =
-      "Request sent! Check with the Azuras project owner for your code.";
+    status.textContent = data.message;
 
   } catch (error) {
     console.error("VERIFICATION REQUEST ERROR:", error);
@@ -1209,7 +1197,7 @@ verifyEmailForm.addEventListener("submit", async (event) => {
 
     if (error || !data?.success) {
       status.textContent =
-        data?.error || error?.message || "Verification failed.";
+        await getFunctionError(data, error, "Verification failed.");
       return;
     }
 
@@ -1258,7 +1246,7 @@ createAccountForm.addEventListener("submit", async (event) => {
 
     if (error || !data?.success) {
       status.textContent =
-        data?.error || error?.message || "Account creation failed.";
+        await getFunctionError(data, error, "Account creation failed.");
       return;
     }
 
@@ -1277,20 +1265,46 @@ createAccountForm.addEventListener("submit", async (event) => {
   }
 });
 
-document.getElementById("logoutButton").addEventListener("click", async () => {
-  if (azurasSupabase) await azurasSupabase.auth.signOut();
-
+function showSignedOutView() {
   azurasIsAdmin = false;
   azurasIsSignedIn = false;
   azurasIsApproved = false;
 
-  updateMembershipSections();
+  // Remove private information from the page.
+  for (const id of ["scriptsList", "memberList", "verificationInboxList", "conversationList", "chatMessages"]) {
+    document.getElementById(id).replaceChildren();
+  }
+  signedInName.textContent = "";
+  memberStatus.textContent = "";
+  document.getElementById("verificationInboxStatus").textContent = "";
+  document.getElementById("azurasVerificationInbox").style.display = "none";
+
+  azurasCurrentUser = null;
+  selectedConversationId = null;
+  azurasContacts = [];
+  azurasMessages = [];
+  messageDrafts = {};
+  messageBody.value = "";
+  messageStatus.textContent = "";
 
   signedInPanel.classList.add("hidden");
   loginForm.classList.remove("hidden");
   document.getElementById("loginPassword").value = "";
 
+  showMainWebsite();
   showLoginStatus("You have signed out.");
+}
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  const { error } = await azurasSupabase.auth.signOut();
+
+  if (error) {
+    console.error("SIGN OUT ERROR:", error);
+    alert("You are still signed in. Check your connection and try signing out again.");
+    return;
+  }
+
+  if (azurasIsSignedIn) showSignedOutView();
 });
 // =====================================
 // =====================================
@@ -1301,6 +1315,7 @@ let azurasCurrentUser = null;
 let azurasContacts = [];
 let azurasMessages = [];
 let selectedConversationId = null;
+let messageDrafts = {};
 
 const messagesPage = document.getElementById("messages");
 const conversationList = document.getElementById("conversationList");
@@ -1345,12 +1360,14 @@ async function loadAzurasMessagingData() {
     azurasSupabase.rpc("azuras_message_inbox")
   ]);
 
+  if (!azurasCurrentUser) return false;
+
   if (contactsResult.error) {
     showMessageStatus(
       "Couldn't load conversations: " + contactsResult.error.message,
       true
     );
-    return;
+    return false;
   }
 
   if (messagesResult.error) {
@@ -1358,7 +1375,7 @@ async function loadAzurasMessagingData() {
       "Couldn't load inbox: " + messagesResult.error.message,
       true
     );
-    return;
+    return false;
   }
 
   azurasContacts = contactsResult.data || [];
@@ -1366,6 +1383,7 @@ async function loadAzurasMessagingData() {
 
   renderConversationList();
   renderChatMessages();
+  return true;
 }
 
 // Draw the conversation sidebar.
@@ -1436,6 +1454,8 @@ function renderChatMessages() {
   if (!contact) {
     chatHeader.textContent = "Conversation unavailable";
     chatMessages.textContent = "Choose another conversation.";
+    messageBody.disabled = true;
+    sendMessageButton.disabled = true;
     return;
   }
 
@@ -1477,7 +1497,10 @@ function renderChatMessages() {
 
 // Open a conversation and mark incoming messages as read.
 async function openAzurasConversation(contact) {
+  // Keep each draft with its own conversation, so it cannot go to the wrong person.
+  if (selectedConversationId) messageDrafts[selectedConversationId] = messageBody.value;
   selectedConversationId = contact.user_id;
+  messageBody.value = messageDrafts[contact.user_id] || "";
 
   renderConversationList();
   renderChatMessages();
@@ -1554,15 +1577,14 @@ messageForm.addEventListener("submit", async event => {
       true
     );
   } finally {
-    sendMessageButton.disabled = false;
+    sendMessageButton.disabled = messageBody.disabled;
     sendMessageButton.textContent = "Send";
   }
 });
 
 // Refresh conversations.
 refreshMessagesButton.addEventListener("click", async () => {
-  await loadAzurasMessagingData();
-  showMessageStatus("Inbox refreshed.");
+  if (await loadAzurasMessagingData()) showMessageStatus("Inbox refreshed.");
 });
 
 // Initialize messaging after approved sign-in.
@@ -1570,6 +1592,8 @@ async function initializeAzurasMessaging() {
   if (!azurasSupabase) return;
 
   const { data, error } = await azurasSupabase.auth.getUser();
+
+  if (!azurasIsSignedIn) return;
 
   if (error || !data.user) {
     azurasCurrentUser = null;
@@ -1615,7 +1639,7 @@ document.querySelectorAll('header nav a[href^="#"]').forEach(link => {
     if (targetId === "messages") {
       event.preventDefault();
 
-      if (!azurasCurrentUser) {
+      if (!azurasIsApproved) {
         showMainWebsite();
 
         const loginSection =
@@ -1626,7 +1650,7 @@ document.querySelectorAll('header nav a[href^="#"]').forEach(link => {
           block: "start"
         });
 
-        showLoginStatus("Please sign in to access Messages.");
+        if (!azurasIsSignedIn) showLoginStatus("Please sign in to access Messages.");
         return;
       }
 
@@ -1658,78 +1682,6 @@ setSignedInView = function(username, isAdmin = false, isApproved = false) {
     initializeAzurasMessaging();
   }
 };
-// Clear messaging access when signing out.
-document.getElementById("logoutButton").addEventListener("click", () => {
-  azurasCurrentUser = null;
-  selectedConversationId = null;
-  azurasContacts = [];
-  azurasMessages = [];
-  showMainWebsite();
-});
-
-// Handle membership claiming.
-document.getElementById("claimMembershipForm")
-  .addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    const codeInput = document.getElementById("membershipClaimCode");
-    const status = document.getElementById("claimMembershipStatus");
-    const button = document.getElementById("claimMembershipButton");
-
-    const claimCode = codeInput.value.trim();
-
-    if (!claimCode) {
-      status.textContent = "Please enter your membership claim code.";
-      return;
-    }
-
-    if (!azurasSupabase) {
-      status.textContent = "Supabase is not connected. Please refresh.";
-      return;
-    }
-
-    button.disabled = true;
-    button.textContent = "Claiming...";
-    status.textContent = "Verifying your membership code...";
-
-    try {
-      const { data, error } = await azurasSupabase.functions.invoke(
-        "azuras-membership",
-        {
-          body: {
-            action: "claim_membership",
-            claimCode
-          }
-        }
-      );
-
-      if (error) throw error;
-
-      if (!data || !data.success) {
-        throw new Error(data?.error || "Membership claim failed.");
-      }
-
-      azurasIsApproved = true;
-      updateMembershipSections();
-
-      status.textContent =
-        "Congratulations! Your Azuras membership is now active.";
-
-      codeInput.value = "";
-
-      loadPrivateScripts();
-initializeAzurasMessaging();
-      
-    } catch (error) {
-      console.error("Membership claim error:", error);
-      status.textContent =
-        error.message || "Could not claim membership. Please try again.";
-    } finally {
-      button.disabled = false;
-      button.textContent = "Claim Membership";
-    }
-  });
-
 initializeAzurasAuth();
 
 </script>
