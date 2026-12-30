@@ -262,6 +262,21 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 </div>
 
 <div class="panel" style="margin:16px 0">
+  <h3>Scripts</h3>
+  <p class="sub">Add a script to the private library, or swap in a corrected file. Only approved members can open them.</p>
+  <form id="scriptForm">
+    <label for="scriptTarget">What are you uploading?</label>
+    <select id="scriptTarget"><option value="">A new script</option></select>
+    <label for="scriptTitle">Script title</label>
+    <input id="scriptTitle" required maxlength="120" placeholder="Episode Two - ...">
+    <label for="scriptFile">Choose the script file</label>
+    <input id="scriptFile" type="file" required accept=".txt,.pdf,.doc,.docx,.rtf,.md">
+    <button class="btn primary" type="submit" id="scriptButton">Upload script</button>
+    <p class="status" id="scriptStatus" role="status" aria-live="polite"></p>
+  </form>
+</div>
+
+<div class="panel" style="margin:16px 0">
   <h3>Submissions</h3>
   <p class="sub">Listen to auditions and sounds, read ideas, and record your decision.</p>
   <div class="review-tabs" id="reviewTabs">
@@ -792,6 +807,142 @@ document.getElementById('soundForm').addEventListener('submit', async e => {
 });
 
 
+// SCRIPT UPLOADS (administrators only; the database enforces this too)
+const scriptForm = document.getElementById("scriptForm");
+const scriptTarget = document.getElementById("scriptTarget");
+const scriptTitle = document.getElementById("scriptTitle");
+const scriptFile = document.getElementById("scriptFile");
+const scriptButton = document.getElementById("scriptButton");
+const scriptStatus = document.getElementById("scriptStatus");
+const scriptFileTypes = ["txt", "pdf", "doc", "docx", "rtf", "md"];
+const scriptSizeLimit = 25 * 1024 * 1024;
+let libraryScripts = [];
+
+function showScriptStatus(message, isError = false) {
+  scriptStatus.textContent = message;
+  scriptStatus.style.color = isError ? "#ff8585" : "var(--gold)";
+}
+
+function showScriptTargets(scripts) {
+  const selected = scriptTarget.value;
+  libraryScripts = scripts;
+  scriptTarget.replaceChildren(new Option("A new script", ""));
+  scripts.forEach(script =>
+    scriptTarget.add(new Option("Replace: " + script.title, script.id))
+  );
+  scriptTarget.value = scripts.some(script => script.id === selected) ? selected : "";
+  updateScriptButton();
+}
+
+function updateScriptButton() {
+  scriptButton.textContent = scriptTarget.value ? "Replace script" : "Upload script";
+}
+
+function resetScriptForm() {
+  scriptForm.reset();
+  updateScriptButton();
+}
+
+scriptTarget.addEventListener("change", () => {
+  const script = libraryScripts.find(item => item.id === scriptTarget.value);
+  scriptTitle.value = script ? script.title : "";
+  showScriptStatus("");
+  updateScriptButton();
+});
+
+// Some apps scramble apostrophes in plain text files unless the file starts with
+// a marker saying it is UTF-8. The words themselves are never changed.
+async function prepareScriptFile(file, extension) {
+  if (extension !== "txt" && extension !== "md") return file;
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return file;
+
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return file;
+  }
+
+  return new Blob([new Uint8Array([0xef, 0xbb, 0xbf]), bytes], { type: "text/plain" });
+}
+
+scriptForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (scriptButton.disabled) return;
+
+  const file = scriptFile.files[0];
+  const title = scriptTitle.value.trim();
+  const replacing = libraryScripts.find(item => item.id === scriptTarget.value);
+  const extension = (file?.name.match(/\.([a-z0-9]+)$/i)?.[1] || "").toLowerCase();
+
+  if (!title) return showScriptStatus("Please enter a title.", true);
+  if (!file) return showScriptStatus("Please choose a file.", true);
+  if (!scriptFileTypes.includes(extension)) {
+    return showScriptStatus("Please choose a text, PDF or Word file.", true);
+  }
+  if (!file.size) return showScriptStatus("That file is empty.", true);
+  if (file.size > scriptSizeLimit) return showScriptStatus("That file is larger than 25 MB.", true);
+
+  scriptButton.disabled = true;
+  scriptTarget.disabled = true;
+  showScriptStatus("Uploading...");
+
+  const bucket = azurasSupabase.storage.from("Private-scripts");
+  const storagePath = crypto.randomUUID() + "." + extension;
+  let uploaded = false;
+
+  try {
+    const content = await prepareScriptFile(file, extension);
+
+    const { error: uploadError } = await bucket.upload(storagePath, content, {
+      contentType: content.type || "application/octet-stream",
+      upsert: false
+    });
+    if (uploadError) throw uploadError;
+    uploaded = true;
+
+    const details = { title, storage_path: storagePath };
+    const table = azurasSupabase.from("scripts");
+    const request = replacing
+      ? table.update(details).eq("id", replacing.id)
+      : table.insert(details);
+
+    // The saved entry comes back, so success is only shown if it really saved.
+    const { data: saved, error: saveError } = await request
+      .select("id,title,storage_path")
+      .maybeSingle();
+
+    if (saveError) throw saveError;
+    if (saved?.storage_path !== storagePath) throw new Error("The script did not save.");
+    uploaded = false;
+
+    let note = "";
+    if (replacing) {
+      const { data: removed, error: removeError } =
+        await bucket.remove([replacing.storage_path]);
+      if (removeError || !removed?.length) {
+        console.error("OLD SCRIPT FILE ERROR:", removeError);
+        note = " The old file is no longer listed, but it could not be deleted from storage.";
+      }
+    }
+
+    if (!azurasIsAdmin) return;
+
+    resetScriptForm();
+    showScriptStatus((replacing ? "Replaced: " : "Added: ") + saved.title + "." + note);
+    await loadPrivateScripts();
+  } catch (error) {
+    console.error("SCRIPT UPLOAD ERROR:", error);
+    // Do not leave behind a file that no library entry points to.
+    if (uploaded) await bucket.remove([storagePath]).catch(() => {});
+    if (azurasIsAdmin) showScriptStatus("Could not save the script: " + error.message, true);
+  } finally {
+    scriptButton.disabled = false;
+    scriptTarget.disabled = false;
+  }
+});
+
 // SUBMISSIONS REVIEW (administrators only; the database enforces this too)
 const reviewKinds = {
   auditions: {
@@ -1108,6 +1259,8 @@ async function loadPrivateScripts() {
 
     if (!azurasIsSignedIn) return;
     if (error) throw error;
+
+    if (azurasIsAdmin) showScriptTargets(scripts || []);
 
     if (!scripts || scripts.length === 0) {
       scriptsList.textContent = "No scripts uploaded yet.";
@@ -1513,6 +1666,9 @@ function showSignedOutView() {
   for (const id of ["scriptsList", "memberList", "verificationInboxList", "conversationList", "chatMessages"]) {
     document.getElementById(id).replaceChildren();
   }
+  showScriptTargets([]);
+  resetScriptForm();
+  showScriptStatus("");
   clearReviewList();
   reviewItems = {};
   reviewTabs.forEach(tab => { tab.textContent = reviewKinds[tab.dataset.kind].label; });
