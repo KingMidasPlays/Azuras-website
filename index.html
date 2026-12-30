@@ -139,6 +139,8 @@ input[type=file]{padding:10px}audio{width:100%;margin-top:10px} .preview{margin-
 small,.muted{color:var(--muted)}.status{color:var(--gold);display:block;min-height:1.5em}
 footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);color:var(--muted)}
 
+.review-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.review-tabs .btn[aria-pressed=true]{background:var(--gold);color:#191321;border-color:var(--gold)}
+.review-item p{white-space:pre-wrap;overflow-wrap:anywhere}.unread{display:inline-block;margin-left:8px;padding:0 8px;border-radius:99px;background:var(--gold);color:#191321;font-size:.75rem;font-weight:800}.chat-panel{scroll-margin-top:120px}
 .auth-panel{max-width:620px;margin:18px auto 0}
 .auth-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .auth-row .btn{flex:1}
@@ -157,7 +159,7 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
       <a href="#audition">Audition</a>
       <a href="#sounds">Sounds</a>
       <a href="#ideas">Ideas</a>
-      <a href="#messages">Messages</a>
+      <a href="#messages" id="messagesNav">Messages</a>
       <a href="#create-account" id="createAccountNav">Create Account</a>
       <a href="#staff" id="staffPortalNav" class="hidden">Staff Portal</a>
       <a href="#member-login">Member login</a>
@@ -257,6 +259,26 @@ footer{text-align:center;padding:30px 20px;border-top:1px solid var(--line);colo
 </form>
 <h3 style="margin-top:18px">All accounts</h3>
 <div id="memberList" class="line-list"><p class="muted">Loading accounts...</p></div>
+</div>
+
+<div class="panel" style="margin:16px 0">
+  <h3>Submissions</h3>
+  <p class="sub">Listen to auditions and sounds, read ideas, and record your decision.</p>
+  <div class="review-tabs" id="reviewTabs">
+    <button class="btn secondary" type="button" data-kind="auditions" aria-pressed="true">Auditions</button>
+    <button class="btn secondary" type="button" data-kind="sounds" aria-pressed="false">Sounds</button>
+    <button class="btn secondary" type="button" data-kind="ideas" aria-pressed="false">Ideas</button>
+  </div>
+  <label for="reviewFilter">Show</label>
+  <select id="reviewFilter">
+    <option value="pending">Waiting for review</option>
+    <option value="approved">Approved</option>
+    <option value="rejected">Rejected</option>
+    <option value="all">Everything</option>
+  </select>
+  <p class="status" id="reviewStatus" role="status" aria-live="polite"></p>
+  <div id="reviewList" class="line-list"><p class="muted">Loading submissions...</p></div>
+  <button class="btn secondary" type="button" id="refreshReviewButton" style="margin-top:12px">Refresh submissions</button>
 </div>
 
 <div class="line" id="azurasVerificationInbox" style="display:none">
@@ -770,6 +792,222 @@ document.getElementById('soundForm').addEventListener('submit', async e => {
 });
 
 
+// SUBMISSIONS REVIEW (administrators only; the database enforces this too)
+const reviewKinds = {
+  auditions: {
+    label: "Auditions", table: "audition_submissions", bucket: "azuras-auditions",
+    title: item => item.screen_name + " as " + item.character_name,
+    text: item => item.audition_line || "No line was written down."
+  },
+  sounds: {
+    label: "Sounds", table: "sound_submissions", bucket: "azuras-sounds",
+    title: item => item.sound_name,
+    text: item => item.sound_type
+  },
+  ideas: {
+    label: "Ideas", table: "idea_submissions", bucket: null,
+    title: item => item.idea_title,
+    text: item => item.idea_type + " from " + item.screen_name + "\n\n" + item.description
+  }
+};
+
+let reviewItems = {};
+let reviewKind = "auditions";
+const reviewList = document.getElementById("reviewList");
+const reviewFilter = document.getElementById("reviewFilter");
+const reviewStatus = document.getElementById("reviewStatus");
+const reviewTabs = [...document.querySelectorAll("#reviewTabs button")];
+
+function showReviewStatus(message, isError = false) {
+  reviewStatus.textContent = message;
+  reviewStatus.style.color = isError ? "#ff8585" : "var(--gold)";
+}
+
+function clearReviewList() {
+  // Audio keeps playing after its player is removed unless it is paused first.
+  reviewList.querySelectorAll("audio").forEach(player => player.pause());
+  reviewList.replaceChildren();
+}
+
+async function loadSubmissions() {
+  const kinds = Object.keys(reviewKinds);
+
+  const results = await Promise.all(kinds.map(kind =>
+    azurasSupabase
+      .from(reviewKinds[kind].table)
+      .select("*")
+      .order("created_at", { ascending: false })
+  ));
+
+  if (!azurasIsAdmin) return false;
+
+  const failed = results.find(result => result.error);
+
+  if (failed) {
+    console.error("SUBMISSIONS ERROR:", failed.error);
+    showReviewStatus("Could not load submissions: " + failed.error.message, true);
+    return false;
+  }
+
+  kinds.forEach((kind, index) => { reviewItems[kind] = results[index].data || []; });
+  renderSubmissions();
+  return true;
+}
+
+function renderSubmissions() {
+  for (const tab of reviewTabs) {
+    const kind = tab.dataset.kind;
+    const waiting = (reviewItems[kind] || []).filter(item => item.status === "pending").length;
+    tab.textContent = reviewKinds[kind].label + (waiting ? " (" + waiting + ")" : "");
+    tab.setAttribute("aria-pressed", String(kind === reviewKind));
+  }
+
+  clearReviewList();
+
+  const shown = (reviewItems[reviewKind] || []).filter(item =>
+    reviewFilter.value === "all" || item.status === reviewFilter.value
+  );
+
+  if (!shown.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "Nothing here right now.";
+    reviewList.appendChild(empty);
+    return;
+  }
+
+  shown.forEach(item => reviewList.appendChild(buildSubmission(reviewKind, item)));
+}
+
+function buildSubmission(kind, item) {
+  const info = reviewKinds[kind];
+  const card = document.createElement("div");
+  card.className = "line review-item";
+
+  const state = document.createElement("span");
+  state.className = "tag";
+  state.textContent = {
+    pending: "Waiting for review", approved: "Approved", rejected: "Rejected"
+  }[item.status] || item.status;
+
+  const title = document.createElement("h4");
+  title.style.margin = "4px 0";
+  title.textContent = info.title(item);
+
+  const text = document.createElement("p");
+  text.textContent = info.text(item);
+
+  const date = document.createElement("small");
+  date.textContent = "Submitted " + new Date(item.created_at).toLocaleString();
+
+  card.append(state, title, text, date);
+
+  if (info.bucket) {
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "btn secondary";
+    play.style.cssText = "display:block;margin-top:10px";
+    play.textContent = "Load recording";
+
+    play.addEventListener("click", async () => {
+      play.disabled = true;
+      play.textContent = "Loading...";
+
+      const { data, error } = await azurasSupabase.storage
+        .from(info.bucket)
+        .createSignedUrl(item.storage_path, 3600);
+
+      if (!azurasIsAdmin) return;
+
+      if (error || !data?.signedUrl) {
+        console.error("RECORDING ERROR:", error);
+        play.disabled = false;
+        play.textContent = "Load recording";
+        showReviewStatus("Could not load that recording: " + (error?.message || "unknown error"), true);
+        return;
+      }
+
+      const player = document.createElement("audio");
+      player.controls = true;
+      player.addEventListener("error", () =>
+        showReviewStatus("This device could not play that recording.", true)
+      );
+      player.src = data.signedUrl;
+      play.replaceWith(player);
+    });
+
+    card.appendChild(play);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "actions";
+  actions.style.marginTop = "12px";
+
+  for (const [decision, label] of [["approved", "Approve"], ["rejected", "Reject"]]) {
+    if (item.status === decision) continue;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn " + (decision === "approved" ? "primary" : "secondary");
+    button.textContent = label;
+    button.addEventListener("click", () => reviewSubmission(kind, item, decision, actions));
+    actions.appendChild(button);
+  }
+
+  card.appendChild(actions);
+  return card;
+}
+
+async function reviewSubmission(kind, item, decision, actions) {
+  const buttons = [...actions.children];
+  buttons.forEach(button => { button.disabled = true; });
+  showReviewStatus("Saving...");
+
+  try {
+    const { data: { session } } = await azurasSupabase.auth.getSession();
+    if (!session) throw new Error("Please sign in again.");
+
+    // The saved record comes back, so success is only shown if it really changed.
+    const { data: saved, error } = await azurasSupabase
+      .from(reviewKinds[kind].table)
+      .update({
+        status: decision,
+        reviewed_by: session.user.id,
+        reviewed_at: new Date().toISOString()
+      })
+      .eq("id", item.id)
+      .select("*")
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!saved || saved.status !== decision) throw new Error("The decision did not save.");
+    if (!azurasIsAdmin) return;
+
+    reviewItems[kind] = reviewItems[kind].map(other => other.id === saved.id ? saved : other);
+    renderSubmissions();
+    showReviewStatus(reviewKinds[kind].title(saved) + ": " + decision + ".");
+  } catch (error) {
+    console.error("REVIEW ERROR:", error);
+    showReviewStatus("Could not save: " + error.message, true);
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
+reviewTabs.forEach(tab => tab.addEventListener("click", () => {
+  reviewKind = tab.dataset.kind;
+  showReviewStatus("");
+  renderSubmissions();
+}));
+
+reviewFilter.addEventListener("change", () => {
+  showReviewStatus("");
+  renderSubmissions();
+});
+
+document.getElementById("refreshReviewButton").addEventListener("click", async () => {
+  if (await loadSubmissions()) showReviewStatus("Submissions refreshed.");
+});
+
 // Supabase member sign-in integration.
 // Never put a service-role/secret key in this file.
 const SUPABASE_URL = "https://aijuprjjrexbahnjkepj.supabase.co";
@@ -852,6 +1090,7 @@ function setSignedInView(username, isAdmin = false, isApproved = false) {
   if (azurasIsAdmin) {
     loadVerificationInbox();
     loadMemberList();
+    loadSubmissions();
   }
 }
 
@@ -1274,6 +1513,10 @@ function showSignedOutView() {
   for (const id of ["scriptsList", "memberList", "verificationInboxList", "conversationList", "chatMessages"]) {
     document.getElementById(id).replaceChildren();
   }
+  clearReviewList();
+  reviewItems = {};
+  reviewTabs.forEach(tab => { tab.textContent = reviewKinds[tab.dataset.kind].label; });
+  showReviewStatus("");
   signedInName.textContent = "";
   memberStatus.textContent = "";
   document.getElementById("verificationInboxStatus").textContent = "";
@@ -1286,6 +1529,7 @@ function showSignedOutView() {
   messageDrafts = {};
   messageBody.value = "";
   messageStatus.textContent = "";
+  updateUnreadCount();
 
   signedInPanel.classList.add("hidden");
   loginForm.classList.remove("hidden");
@@ -1353,8 +1597,31 @@ function getConversationMessages(partnerId) {
     );
 }
 
+function getUnreadMessages(partnerId) {
+  return getConversationMessages(partnerId).filter(message =>
+    message.recipient_id === azurasCurrentUser.id && !message.read_at
+  );
+}
+
+function updateUnreadCount() {
+  const total = azurasContacts.reduce(
+    (count, contact) => count + getUnreadMessages(contact.user_id).length, 0
+  );
+  document.getElementById("messagesNav").textContent =
+    total ? "Messages (" + total + ")" : "Messages";
+}
+
+function isMessagesOpen() {
+  return !messagesPage.classList.contains("hidden");
+}
+
 // Load members and messages from Supabase.
-async function loadAzurasMessagingData() {
+// A quiet load runs in the background and only redraws when something changed.
+let messagingLoadNumber = 0;
+
+async function loadAzurasMessagingData(quiet = false) {
+  const loadNumber = ++messagingLoadNumber;
+
   const [contactsResult, messagesResult] = await Promise.all([
     azurasSupabase.rpc("azuras_message_recipients"),
     azurasSupabase.rpc("azuras_message_inbox")
@@ -1362,28 +1629,62 @@ async function loadAzurasMessagingData() {
 
   if (!azurasCurrentUser) return false;
 
-  if (contactsResult.error) {
-    showMessageStatus(
-      "Couldn't load conversations: " + contactsResult.error.message,
-      true
-    );
+  // A newer load has started, so this answer may be out of date.
+  if (loadNumber !== messagingLoadNumber) return true;
+
+  const error = contactsResult.error || messagesResult.error;
+
+  if (error) {
+    console.error("MESSAGING LOAD ERROR:", error);
+    if (!quiet) showMessageStatus("Couldn't load your messages: " + error.message, true);
     return false;
   }
 
-  if (messagesResult.error) {
-    showMessageStatus(
-      "Couldn't load inbox: " + messagesResult.error.message,
-      true
-    );
-    return false;
+  const contacts = contactsResult.data || [];
+  const messages = messagesResult.data || [];
+  const changed = JSON.stringify([contacts, messages]) !==
+    JSON.stringify([azurasContacts, azurasMessages]);
+
+  azurasContacts = contacts;
+  azurasMessages = messages;
+
+  if (changed || !quiet) {
+    renderConversationList();
+    renderChatMessages(quiet);
   }
 
-  azurasContacts = contactsResult.data || [];
-  azurasMessages = messagesResult.data || [];
+  updateUnreadCount();
 
-  renderConversationList();
-  renderChatMessages();
+  if (selectedConversationId && isMessagesOpen() && !document.hidden) {
+    await markConversationRead(selectedConversationId);
+  }
+
   return true;
+}
+
+async function markConversationRead(partnerId) {
+  const unread = getUnreadMessages(partnerId);
+  if (!unread.length) return;
+
+  const readAt = new Date().toISOString();
+
+  const { error } = await azurasSupabase
+    .from("messages")
+    .update({ read_at: readAt })
+    .in("id", unread.map(message => message.message_id))
+    .eq("recipient_id", azurasCurrentUser.id)
+    .is("read_at", null);
+
+  if (error) {
+    console.error("READ STATUS ERROR:", error);
+    return;
+  }
+
+  if (!azurasCurrentUser) return;
+
+  unread.forEach(message => { message.read_at = readAt; });
+  renderConversationList();
+  updateUnreadCount();
 }
 
 // Draw the conversation sidebar.
@@ -1391,11 +1692,19 @@ function renderConversationList() {
   conversationList.replaceChildren();
 
   if (azurasContacts.length === 0) {
-    conversationList.textContent = "No available conversations.";
+    conversationList.textContent = azurasIsAdmin
+      ? "No approved members yet. Approve someone in the Staff Portal and they will appear here."
+      : "No administrators are available right now.";
     return;
   }
 
-  azurasContacts.forEach(contact => {
+  // Newest conversations first.
+  const lastSent = contact => {
+    const thread = getConversationMessages(contact.user_id);
+    return thread.length ? new Date(thread[thread.length - 1].sent_at).getTime() : 0;
+  };
+
+  [...azurasContacts].sort((a, b) => lastSent(b) - lastSent(a)).forEach(contact => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "conversation-button";
@@ -1425,6 +1734,15 @@ function renderConversationList() {
         ) + latest.message_body.slice(0, 45)
       : "Start a conversation";
 
+    const unread = getUnreadMessages(contact.user_id).length;
+
+    if (unread) {
+      const badge = document.createElement("span");
+      badge.className = "unread";
+      badge.textContent = unread + " new";
+      name.appendChild(badge);
+    }
+
     button.append(name, preview);
 
     button.addEventListener("click", async () => {
@@ -1436,7 +1754,12 @@ function renderConversationList() {
 }
 
 // Draw the selected conversation.
-function renderChatMessages() {
+function renderChatMessages(keepPosition = false) {
+  // Do not pull someone back down while they are reading older messages.
+  const position = chatMessages.scrollTop;
+  const wasAtBottom =
+    chatMessages.scrollHeight - position - chatMessages.clientHeight < 60;
+
   chatMessages.replaceChildren();
 
   if (!selectedConversationId) {
@@ -1489,7 +1812,8 @@ function renderChatMessages() {
     chatMessages.appendChild(bubble);
   });
 
-  chatMessages.scrollTop = chatMessages.scrollHeight;
+  chatMessages.scrollTop =
+    keepPosition && !wasAtBottom ? position : chatMessages.scrollHeight;
 
   messageBody.disabled = false;
   sendMessageButton.disabled = false;
@@ -1501,39 +1825,17 @@ async function openAzurasConversation(contact) {
   if (selectedConversationId) messageDrafts[selectedConversationId] = messageBody.value;
   selectedConversationId = contact.user_id;
   messageBody.value = messageDrafts[contact.user_id] || "";
+  messageStatus.textContent = "";
 
   renderConversationList();
   renderChatMessages();
 
-  const unreadMessages = getConversationMessages(
-    contact.user_id
-  ).filter(message =>
-    message.recipient_id === azurasCurrentUser.id &&
-    !message.read_at
-  );
-
-  for (const message of unreadMessages) {
-    const { error } = await azurasSupabase
-      .from("messages")
-      .update({
-        read_at: new Date().toISOString()
-      })
-      .eq("id", message.message_id)
-      .eq("recipient_id", azurasCurrentUser.id)
-      .is("read_at", null);
-
-    if (error) {
-      showMessageStatus(
-        "Couldn't update read status: " + error.message,
-        true
-      );
-      return;
-    }
+  // On phones the chat sits below the list, so bring it into view.
+  if (window.innerWidth <= 760) {
+    document.querySelector(".chat-panel").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  if (unreadMessages.length > 0) {
-    await loadAzurasMessagingData();
-  }
+  await markConversationRead(contact.user_id);
 }
 
 // Send a message.
@@ -1572,8 +1874,11 @@ messageForm.addEventListener("submit", async event => {
     await loadAzurasMessagingData();
 
   } catch (error) {
+    console.error("SEND MESSAGE ERROR:", error);
     showMessageStatus(
-      "Couldn't send message: " + error.message,
+      error.code === "42501"
+        ? "This message was not sent. You can only message approved members and administrators."
+        : "Couldn't send message: " + error.message,
       true
     );
   } finally {
@@ -1584,7 +1889,25 @@ messageForm.addEventListener("submit", async event => {
 
 // Refresh conversations.
 refreshMessagesButton.addEventListener("click", async () => {
+  if (!azurasCurrentUser) {
+    await initializeAzurasMessaging();
+    return;
+  }
+
   if (await loadAzurasMessagingData()) showMessageStatus("Inbox refreshed.");
+});
+
+// Check for new messages: every 10 seconds in Messages, every minute elsewhere.
+let messagingTicks = 0;
+
+setInterval(() => {
+  if (!azurasCurrentUser || document.hidden) return;
+  messagingTicks += 1;
+  if (isMessagesOpen() || messagingTicks % 6 === 0) loadAzurasMessagingData(true);
+}, 10000);
+
+document.addEventListener("visibilitychange", () => {
+  if (azurasCurrentUser && !document.hidden) loadAzurasMessagingData(true);
 });
 
 // Initialize messaging after approved sign-in.
@@ -1655,6 +1978,8 @@ document.querySelectorAll('header nav a[href^="#"]').forEach(link => {
       }
 
       showMessagesWebsite();
+      if (azurasCurrentUser) loadAzurasMessagingData(true);
+      else initializeAzurasMessaging();
       return;
     }
 
